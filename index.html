@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b59ff">
+<title>Casiraghi 600</title>
+<meta name="description" content="App del condominio Casiraghi 600: avvisi, messaggi, autoletture dell'acqua, guasti, documenti e prenotazioni.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Casiraghi 600">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="js/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+html.demo .demo-only{display:revert}.demo-only{display:none}
+:root{color-scheme:light dark;
+--sea:#2b59ff;--sky:#bfeaff;--pink:#ff5a36;--grad:linear-gradient(125deg,#2b59ff 0%,#1a8cff 55%,#00c6ff 100%);
+--bg:light-dark(#f5f7ff,#0a0f1f);--card:light-dark(#ffffff,#151c33);--ink:light-dark(#10162f,#f1f4ff);
+--mut:light-dark(#5b6385,#a8b1d6);--line:light-dark(#e3e7f5,#252e4d);--soft:light-dark(#eef2ff,#1c2542);
+--cold:light-dark(#0a84ff,#5cc8ff);--hot:light-dark(#ff2d55,#ff6b88);--ok:light-dark(#0e9f6e,#3ddc97);--warn:light-dark(#9a5b00,#ffc062)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:84px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 16px;font-weight:600;background:var(--soft);color:var(--ink)}
+button.pri{background:var(--pink);color:#fff;box-shadow:0 6px 16px -6px rgba(255,90,54,.6)}
+button.sea{background:var(--sea);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+a{color:var(--cold)}
+header{background:var(--grad);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px;position:sticky;top:0;z-index:5}
+.hrow{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;flex:none}
+.hname{flex:1}
+.hname b{display:block;font-size:20px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.hname span{font-size:14px;color:#e6f6ff}
+#meBtn{background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;gap:8px;padding:0 12px 0 6px;border-radius:999px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:linear-gradient(135deg,#ffd166,#ff8a5c);color:#3a1400;flex:none}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:32px;line-height:1.05;margin:6px 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;margin:22px 0 10px}
+.mut{color:var(--mut)}.small{font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px -12px rgba(20,30,80,.25);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav a{flex:1;max-width:160px;color:var(--mut);text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:13px;position:relative}
+nav a svg{width:24px;height:24px}
+nav a.on{color:var(--sea);font-weight:700}nav a.on svg{background:light-dark(#e3eaff,#22305e);border-radius:999px;width:52px;padding:2px 14px;box-sizing:content-box}
+
+.dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--pink);color:#fff;font-size:11px;border-radius:999px;padding:0 5px;line-height:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar .grow{flex:1 1 220px}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:0 4px 18px -10px rgba(30,50,120,.25);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.notice.pin{border-color:var(--pink);border-width:2px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.tag.pink{background:var(--pink);color:#fff}
+.tag.ok{background:light-dark(#dff5ea,#123d2c);color:var(--ok)}
+.tag.warn{background:light-dark(#fff1d6,#3e2c08);color:var(--warn)}
+.tag.err{background:light-dark(#ffe0e8,#4a1424);color:var(--hot)}
+.meta{font-size:13px;color:var(--mut);margin-bottom:4px}
+.atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.att{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;text-decoration:none;color:var(--ink);max-width:100%}
+.att img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+.thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:var(--soft)}
+/* chat */
+.chatwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:760px){.chatwrap{grid-template-columns:240px minmax(0,1fr)}}
+.chans{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+@media(min-width:760px){.chans{flex-direction:column;overflow:visible}}
+.chans button{flex:none;text-align:start;background:var(--soft);display:flex;align-items:center;gap:8px}
+.chans button.on{background:var(--grad);color:#fff}
+.msgs{display:flex;flex-direction:column;gap:8px;min-height:40vh;max-height:58vh;overflow-y:auto;padding:12px;background:var(--soft);border-radius:14px}
+.msg{max-width:82%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px}
+.msg.me{align-self:flex-end;background:var(--grad);color:#fff;border-color:var(--sea);border-radius:14px 14px 4px 14px}
+.msg.me .meta{color:#e6f6ff}
+.msg.me .att{color:#fff;border-color:rgba(255,255,255,.3)}
+.compose{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.compose textarea{min-height:44px;height:44px}
+.iconbtn{width:44px;padding:0;flex:none;display:grid;place-items:center}
+.pending{font-size:13px;color:var(--mut);margin-top:6px}
+/* readings */
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.meter{border-radius:20px;padding:16px;border:2px solid var(--line);background:var(--card);box-shadow:0 4px 18px -10px rgba(30,50,120,.25)}
+.meter.cold{background:linear-gradient(160deg,light-dark(#e8f4ff,#14284a),var(--card) 60%)}.meter.hot{background:linear-gradient(160deg,light-dark(#ffeaf0,#3a1a2a),var(--card) 60%)}
+.meter.cold{border-color:var(--cold)}.meter.hot{border-color:var(--hot)}
+.meter h3{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+.big{font-size:40px;font-weight:300;line-height:1.1}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.stat div{background:var(--soft);border-radius:16px;padding:10px 12px}.stat div:first-child{background:var(--grad);color:#fff}
+.stat b{display:block;font-size:28px;font-weight:300}
+.prog{height:10px;background:var(--soft);border-radius:999px;overflow:hidden;margin:6px 0 14px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ff3d7f)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+.cold-t{color:var(--cold);font-weight:600}.hot-t{color:var(--hot);font-weight:600}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(5,15,30,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.open{display:flex}
+#sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#modal{align-items:center}#sheet{border-radius:20px}}
+#sheet h2{margin-top:0}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.check{display:flex;gap:8px;align-items:center;font-size:15px}
+.check input{width:20px;height:20px}
+.list button.person{width:100%;display:flex;align-items:center;gap:10px;text-align:start;background:var(--card);border:1px solid var(--line);margin-bottom:6px;padding:8px 12px;min-height:56px}
+.alert{border-radius:12px;padding:10px 12px;font-size:15px;margin:8px 0}
+.alert.err{background:light-dark(#ffe0e8,#4a1424);color:var(--hot)}
+.alert.warn{background:light-dark(#fff1d6,#3e2c08);color:var(--warn)}
+.alert.ok{background:light-dark(#dff5ea,#123d2c);color:var(--ok)}
+.banner{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.hero{background:var(--grad);color:#fff;border-radius:20px;padding:22px 18px;margin-bottom:16px}
+.hero h1{color:#fff}.hero p{color:#eaf6ff;max-width:60ch}
+.photo-pick{display:flex;align-items:center;gap:10px;margin-top:10px}
+.photo-pick img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.lb img{width:100%;border-radius:12px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+.hidden{display:none!important}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 18px -10px rgba(30,50,120,.25);text-decoration:none;color:var(--ink);min-height:110px}
+.tile b{font-size:17px}.tile span{font-size:13px;color:var(--mut)}
+.tile i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px;color:#fff;background:var(--grad)}
+.tile:nth-child(2n) i{background:linear-gradient(135deg,#ff8a5c,#ff3d7f)}.tile:nth-child(3n) i{background:linear-gradient(135deg,#12c99b,#0a84ff)}
+.back{text-decoration:none;font-weight:600;color:var(--sea);min-height:36px;display:inline-flex;align-items:center}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.slot{border-radius:16px;padding:12px;border:2px solid var(--line);background:var(--card);text-align:start;min-height:72px;display:block;width:100%}
+.slot.free{border-color:var(--ok)}.slot.mine{border-color:var(--sea);background:light-dark(#e8eeff,#1c2a5a)}.slot.busy{opacity:.65;cursor:default}
+.ocr{font-size:14px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--soft)}
+.stepper{display:flex;gap:6px;margin:8px 0}.stepper span{flex:1;height:6px;border-radius:9px;background:var(--soft)}.stepper span.on{background:var(--grad)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.msg,.card{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="8" width="28" height="28" rx="3" fill="#ffffff"/><path d="M4 10 20 2l16 8" stroke="#ffd166" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#2b59ff"><rect x="11" y="13" width="5" height="5"/><rect x="24" y="13" width="5" height="5"/><rect x="11" y="22" width="5" height="5"/><rect x="24" y="22" width="5" height="5"/><rect x="17" y="29" width="6" height="7"/></g></svg>
+    <div class="hname"><b id="condoName">Casiraghi 600</b><span id="hsub">Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI) · v2.1.0</span></div>
+    <button id="meBtn" aria-label="Il mio profilo"><span class="av" id="meAv">?</span><span id="meName">Accedi</span></button>
+  </div>
+</header>
+
+<main>
+  <div id="modeBanner" class="banner hidden"></div>
+  <div id="installBanner" class="hidden"></div>
+
+  <section id="v-loading"><p class="mut">Collegamento ai dati del condominio…</p></section>
+
+  <section id="v-welcome" class="hidden">
+    <div class="hero">
+      <h1>Benvenuto nell'app del condominio</h1>
+      <p>Per iniziare carica l'anagrafica condominiale: un file Excel (.xlsx) o CSV esportato dal programma di gestione dell'amministratore. Le colonne vengono riconosciute da sole (nomi, scala, piano, interno, telefono, cellulare, email, PEC).</p>
+      <div class="bar" style="margin-top:16px">
+        <button class="pri" id="wImport">Importa anagrafica</button>
+        <button id="wSample" class="demo-only" style="background:#fff;color:#2b59ff">Prova con dati di esempio</button>
+      </div>
+    </div>
+    <p class="small mut demo-only">I dati di esempio sono inventati: dieci unità, due scale, avvisi, chat e letture dei periodi precedenti.</p>
+  </section>
+
+  <section id="v-bacheca" class="hidden">
+    <div class="bar"><h1 class="grow">Bacheca</h1><button class="pri" id="newNotice">Nuovo avviso</button></div>
+    <div id="remindBox"></div>
+    <div id="notices"></div>
+  </section>
+
+  <section id="v-chat" class="hidden">
+    <h1>Messaggi</h1>
+    <div class="chatwrap">
+      <div>
+        <div class="chans" id="chans"></div>
+        <button class="ghost sm" id="newDm" style="margin-top:8px">+ Nuovo messaggio privato</button>
+      </div>
+      <div>
+        <div class="meta" id="chanTitle"></div>
+        <div class="msgs" id="msgs"></div>
+        <div id="chatPending" class="pending"></div>
+        <form class="compose" id="composeForm">
+          <label class="iconbtn" style="background:var(--soft);border-radius:10px;min-height:44px;cursor:pointer" title="Allega file">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L10 17.8a1.7 1.7 0 0 1-2.4-2.4L15.5 7.5"/></svg>
+            <input type="file" id="chatFile" multiple class="hidden">
+          </label>
+          <textarea id="chatText" placeholder="Scrivi un messaggio" aria-label="Messaggio" rows="1"></textarea>
+          <button class="pri iconbtn" type="submit" aria-label="Invia"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5l2.5 7.2L14 12l-8.5 1.3z"/></svg></button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-letture" class="hidden">
+    <h1>Autoletture acqua</h1>
+    <div id="myReading"></div>
+    <div id="adminReadings"></div>
+  </section>
+
+  <section id="v-guasti" class="hidden">
+    <div class="bar"><h1 class="grow">Segnalazioni guasti</h1><button class="pri" id="newTicket">Nuova segnalazione</button><a class="att" href="#numeri" style="font-weight:600">☎ Segnala al fornitore</a></div>
+    <div class="chans" id="tkFilter" style="margin-bottom:12px"></div>
+    <div id="tickets"></div>
+  </section>
+
+  <section id="v-altro" class="hidden">
+    <h1>Altro</h1>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="v-documenti" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <div class="bar"><h1 class="grow">Documenti</h1><button class="pri" id="newDoc">Carica documento</button></div>
+    <input type="search" id="dSearch" placeholder="Cerca documento" aria-label="Cerca documento" style="margin-bottom:12px">
+    <div id="docs"></div>
+  </section>
+
+  <section id="v-prenotazioni" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <div class="bar"><h1 class="grow">Spazi comuni</h1><button class="sea" id="newSpace">Aggiungi spazio</button></div>
+    <div id="booking"></div>
+  </section>
+
+  <section id="v-numeri" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <div class="bar"><h1 class="grow">Numeri utili</h1><button class="sea" id="newContact">Aggiungi numero</button></div>
+    <div id="contacts"></div>
+  </section>
+
+  <section id="v-privacy" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <h1>Privacy</h1>
+    <div class="card" id="privacyText"></div>
+    <div id="privacyMine"></div>
+  </section>
+
+  <section id="v-installa" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <h1>Installa l'app sul telefono</h1>
+    <div class="card"><h2 style="margin-top:0">iPhone (Safari)</h2><ol><li>Apri l'app in Safari.</li><li>Tocca il pulsante Condividi (il quadrato con la freccia in su).</li><li>Scorri e scegli "Aggiungi alla schermata Home".</li><li>Conferma con "Aggiungi": comparirà l'icona come una normale app.</li></ol></div>
+    <div class="card"><h2 style="margin-top:0">Android (Chrome)</h2><ol><li>Apri l'app in Chrome.</li><li>Tocca il menu con i tre puntini in alto a destra.</li><li>Scegli "Aggiungi a schermata Home" oppure "Installa app".</li><li>Conferma: l'icona apparirà tra le app.</li></ol></div>
+    <div class="card hidden" id="nativeInstallCard"><h2 style="margin-top:0">Installazione con un tocco</h2><p>Il tuo telefono permette di installare l'app direttamente.</p><button class="pri" data-native-install>Installa l'app</button></div>
+    <p class="small mut">L'app si aggiorna da sola: quando c'è una novità la trovi alla successiva apertura, senza reinstallare niente.</p>
+  </section>
+
+  <section id="v-archivio" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <div class="bar"><h1 class="grow">Archivio</h1><button class="ghost sm" id="arExport">Esporta registro CSV</button><button class="ghost sm" id="arFiles">📎 File caricati</button><button class="sm" id="arReset" style="background:var(--hot);color:#fff">Azzera cronologia</button></div>
+    <p class="small mut">🔒 Visibile solo all'amministratore. Tutti i dati raccolti dall'app, in ordine di data e ora, divisi per cartella. Gli elementi eliminati restano qui, segnati come eliminati.</p>
+    <div class="chans" id="arFolders" style="flex-wrap:wrap;margin-bottom:12px"></div>
+    <div class="row" style="align-items:flex-end"><div class="field"><label for="arFrom">Dal</label><input type="date" id="arFrom"></div><div class="field"><label for="arTo">Al</label><input type="date" id="arTo"></div><div class="field"><label for="arQ">Cerca</label><input type="search" id="arQ" placeholder="nome, unità, testo"></div></div>
+    <div id="arList"></div>
+  </section>
+
+  <section id="v-anagrafica" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <div class="bar"><h1 class="grow">Anagrafica</h1><button class="sea" id="importBtn">Importa Excel/CSV</button><button class="ghost" id="exportPeople">Esporta</button><button class="ghost" id="wipeBtn">Svuota archivio</button><button class="sm" id="inviteBtn" style="background:#25d366;color:#fff">Invita su WhatsApp</button></div>
+    <input type="search" id="pSearch" placeholder="Cerca nome, scala, interno, email…" aria-label="Cerca" style="margin-bottom:12px">
+    <div id="people"></div>
+  </section>
+</main>
+
+<nav id="nav">
+  <a href="#bacheca" data-v="bacheca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>Bacheca</a>
+  <a href="#chat" data-v="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Messaggi<span class="dot hidden" id="chatDot"></span></a>
+  <a href="#letture" data-v="letture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>Letture<span class="dot hidden" id="rdDot">!</span></a>
+  <a href="#guasti" data-v="guasti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.6-.6-2.8z"/></svg>Guasti<span class="dot hidden" id="tkDot"></span></a>
+  <a href="#altro" data-v="altro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Altro</a>
+</nav>
+
+<div id="modal" role="dialog" aria-modal="true"><div id="sheet"></div></div>
+<input type="file" id="importFile" accept=".csv,.txt,.xlsx,.xls,.ods" class="hidden">
+
+<script>
+{
+/* ================= utilità ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{u=String(u||'');return (u.startsWith('https://')||u.startsWith('sb:')||u.startsWith('data:image/'))?u:''};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dayLabel=d=>{if(!d)return '';const [y,m,g]=d.split('-');return +g+' '+MESI[+m-1].toLowerCase()+' '+y};
+const perLabel=p=>{const [y,m]=String(p).split('-');return (MESI[+m-1]||'')+' '+y};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const fmtTime=ts=>{const d=new Date(ts);if(isNaN(d))return '';const now=new Date();const same=d.toDateString()===now.toDateString();return same?d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+const fmtN=n=>n==null?'–':Number(n).toLocaleString('it-IT',{maximumFractionDigits:3});
+const ROLES={amministratore:'Amministratore',consigliere:'Consigliere',condomino:'Condomino'};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const initials=p=>{const n=((p?.nome||'')+' '+(p?.cognome||'')).trim()||p?.nominativo||'?';return n.split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase()};
+const pname=p=>p?((p.nome||p.cognome)?((p.nome||'')+' '+(p.cognome||'')).trim():(p.nominativo||'Senza nome')):'Utente rimosso';
+const unitKey=p=>p.codice?String(p.codice):((p.scala||'')+'-'+(p.interno||''));
+const unitLabel=p=>[p.scala?'Scala '+p.scala:'',p.piano!==''&&p.piano!=null?'Piano '+p.piano:'',p.interno?'Int. '+p.interno:(p.codice?'Unità '+p.codice:'')].filter(Boolean).join(' · ');
+const safeId=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,120)||uid();
+
+/* ================= archivio dati ================= */
+const COLS=['people','share','notices','messages','readings','settings','acks','docs','tickets','spaces','bookings','contacts','pdata','adminlog','rtrash'];
+const D={};for(const c of COLS)D[c]={};
+const loaded={};
+let db=null,assets=null,downloads=null,sampler=null,canImages=false,mode='loading';
+const LKEY='condo-demo-v1';
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(D))}catch(e){}}
+async function put(col,id,obj){
+  if(mode==='db'){await db.doc(col+'/'+id).set(obj)}
+  else{D[col][id]=obj;saveLocal();refresh()}
+}
+async function del(col,id){
+  if(mode==='db'){await db.doc(col+'/'+id).delete()}
+  else{delete D[col][id];saveLocal();refresh()}
+}
+const DEFAULT_EMAIL='ing.ernestobruno@gmail.com';
+const SENS=['tel','cell','email','pec','mill','cf'];
+const VIS={nessuno:'Nessuno (solo amministratore)',consiglieri:'Amministratore e consiglieri',tutti:'Tutti i condomini'};
+function splitSens(rec){const pub={},priv={};for(const [k,v] of Object.entries(rec)){if(SENS.includes(k)){if(v!==''&&v!=null)priv[k]=v}else pub[k]=v}return [pub,priv]}
+const shareOf=id=>D.share[id]||D.people[id]?.share||{};
+function contactOf(id){const p=D.people[id];if(!p)return {};
+  if(isAdmin())return {...(D.pdata[id]||{}),...shareOf(id),_src:'admin'};
+  const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
+  if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
+  return {};}
+const APP_VERSION='3.0.0';
+const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
+const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
+const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
+
+async function start(){
+  const B=window.BACKEND;
+  if(!B||!B.configured){document.documentElement.classList.add('demo');return startLocal('Versione dimostrativa: il database non è ancora collegato, i dati restano solo su questo dispositivo.')}
+  db=B.db;assets=B.assets;downloads=B.downloads;mode='db';
+  B.onPasswordRecovery(()=>newPasswordForm());
+  let pid=null;
+  try{pid=await B.init()}catch(e){}
+  if(pendingCode){const c=pendingCode;pendingCode=null;
+    try{if(await B.loginCode(c)){pid=B.pid;lsSet('condo-mycode',c)}else codeInvalid()}catch(e){showBanner(e.message||'Accesso non riuscito')}}
+  if(!pid){mode='login';refresh(true);return}
+  afterLogin();
+}
+function afterLogin(){
+  mode='db';meId=window.BACKEND.pid;
+  let timer=setTimeout(()=>{if(!COLS.every(c=>loaded[c])){showBanner('I dati non rispondono ancora: controlla la connessione.')}},10000);
+  for(const c of COLS){
+    db.collection(c).onSnapshot(snap=>{
+      const m={};for(const d of snap.docs)m[d.id]=d.data();
+      D[c]=m;
+      if(!snap.metadata.fromCache)loaded[c]=true;
+      if(COLS.every(x=>loaded[x])){clearTimeout(timer);hideBanner()}
+      refresh();
+    },err=>{loaded[c]=true;showBanner('Errore di collegamento ai dati. Ricarica la pagina più tardi.');refresh()});
+  }
+  refresh(true);
+}
+function startLocal(msg){
+  mode='local';
+  try{const s=JSON.parse(localStorage.getItem(LKEY)||'null');if(s)for(const c of COLS)D[c]=s[c]||{}}catch(e){}
+  COLS.forEach(c=>loaded[c]=true);
+  showBanner(msg);refresh();
+}
+function showBanner(t){const b=$('#modeBanner');b.textContent=t;b.classList.remove('hidden')}
+function hideBanner(){if(mode==='db')$('#modeBanner').classList.add('hidden')}
+
+/* ================= profilo e accesso ================= */
+let meId=null;
+const me=()=>D.people[meId]||null;
+const CODECH='abcdefghjkmnpqrstuvwxyz23456789';
+const newCode=()=>{const a=new Uint32Array(8);crypto.getRandomValues(a);return [...a].map(x=>CODECH[x%CODECH.length]).join('')};
+let pendingCode=null;
+const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
+const ssSet=(k,v)=>{try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}};
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function ensureCodes(){
+  let n=0;
+  for(const [id,p] of Object.entries(D.people)){if(p.ruolo==='amministratore')continue;const pd=D.pdata[id]||{};
+    if(pd.code)continue;await put('pdata',id,{...pd,code:newCode()});n++}
+  if(n)alog('Codici personali',n+' codici generati');return n;
+}
+async function regenCode(id){
+  const p=D.people[id];if(!p||!isAdmin())return;
+  await put('pdata',id,{...(D.pdata[id]||{}),code:newCode()});
+  if(mode==='db'){try{await window.BACKEND.rpc('revoke_person',{person:id})}catch(e){}}
+  alog('Codice rigenerato',pname(p));inviteForm();
+}
+function codeInvalid(){openModal('<h2>Link non valido</h2><p>Il link o il codice non corrisponde a nessun condomino, oppure è stato rigenerato. Chiedi all\'amministratore un nuovo invito.</p><div class="actions"><button class="pri" data-back>Ok</button></div>')}
+function loginScreen(){
+  if(mode==='local')return pickProfile();
+  openModal(`<h2>Benvenuto nell'app del condominio</h2>${isStandalone()?'<p><b>Prima apertura dall\'icona:</b> scrivi qui sotto il codice personale che trovi nel messaggio WhatsApp dell\'amministratore.</p>':''}<p class="small mut">Per entrare apri il <b>link personale</b> che hai ricevuto su WhatsApp dall'amministratore. Se preferisci, inserisci qui il codice personale scritto nel messaggio.</p>
+  <form id="cdf"><div class="field"><label for="cd1">Codice personale</label><input id="cd1" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required placeholder="es. k7m2p9xa"></div><div id="cdE"></div>
+  <div class="actions"><button type="button" class="ghost" id="admLogin">Sono l'amministratore</button><button class="pri" type="submit">Entra</button></div></form>`,true);
+  $('#admLogin').addEventListener('click',adminLoginForm);
+  $('#cdf').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter||$('#cdf button[type=submit]');b.disabled=true;
+    const c=$('#cd1').value.trim().toLowerCase().replace(/\s/g,'');
+    try{if(await window.BACKEND.loginCode(c)){lsSet('condo-mycode',c);closeModal();afterLogin()}else{$('#cdE').innerHTML='<div class="alert err">Codice non valido.</div>';b.disabled=false}}
+    catch(err){$('#cdE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
+}
+function adminLoginForm(){
+  openModal(`<h2>Accesso amministratore</h2><p class="small mut">Entra con la tua email e la password dell'app.</p>
+  <form id="alf"><div class="field"><label for="al1">Email</label><input id="al1" type="email" autocomplete="username" required></div>
+  <div class="field"><label for="al2">Password</label><input id="al2" type="password" autocomplete="current-password" required minlength="8"></div><div id="alE"></div>
+  <div class="actions"><button type="button" class="ghost" data-back>Indietro</button><button class="pri" type="submit">Entra</button></div>
+  <div class="bar"><button type="button" class="ghost sm" id="alNew">Primo accesso: crea la password</button><button type="button" class="ghost sm" id="alForgot">Password dimenticata</button></div></form>`,true);
+  const em=()=>$('#al1').value.trim(),pw=()=>$('#al2').value,err=t=>$('#alE').innerHTML=`<div class="alert err">${esc(t)}</div>`,ok=t=>$('#alE').innerHTML=`<div class="alert ok">${t}</div>`;
+  $('#alf').addEventListener('submit',async e=>{e.preventDefault();
+    try{await window.BACKEND.loginAdmin(em(),pw());closeModal();afterLogin();setTimeout(()=>alog('Accesso amministratore','Accesso da '+osName()),3000)}catch(x){err(x.message)}});
+  $('#alNew').addEventListener('click',async()=>{if(!em()||pw().length<8)return err('Scrivi la tua email e scegli una password di almeno 8 caratteri, poi tocca di nuovo questo pulsante.');
+    try{const direct=await window.BACKEND.signupAdmin(em(),pw());if(direct){await window.BACKEND.loginAdmin(em(),pw());closeModal();afterLogin()}else ok('Ti ho mandato un\'email di conferma a <b>'+esc(em())+'</b>. Apri il messaggio, tocca il link, poi torna qui e tocca <b>Entra</b>.')}catch(x){err(x.message)}});
+  $('#alForgot').addEventListener('click',async()=>{if(!em())return err('Scrivi prima la tua email.');
+    try{await window.BACKEND.resetPassword(em());ok('Ti ho mandato un\'email con il link per scegliere una nuova password.')}catch(x){err(x.message)}});
+}
+function newPasswordForm(){
+  openModal(`<h2>Scegli la nuova password</h2><form id="npf"><div class="field"><label for="np1">Nuova password (almeno 8 caratteri)</label><input id="np1" type="password" autocomplete="new-password" minlength="8" required></div><div id="npE"></div><div class="actions"><button class="pri" type="submit">Salva</button></div></form>`,true);
+  $('#npf').addEventListener('submit',async e=>{e.preventDefault();try{await window.BACKEND.updatePassword($('#np1').value);location.replace(location.pathname)}catch(x){$('#npE').innerHTML=`<div class="alert err">${esc(x.message)}</div>`}});
+}
+function changePasswordForm(){
+  openModal(`<h2>Cambia password</h2><form id="npf"><div class="field"><label for="np1">Nuova password (almeno 8 caratteri)</label><input id="np1" type="password" autocomplete="new-password" minlength="8" required></div><div id="npE"></div><div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#npf').addEventListener('submit',async e=>{e.preventDefault();try{await window.BACKEND.updatePassword($('#np1').value);openModal('<h2>Password aggiornata</h2><div class="actions"><button class="pri" data-close>Ok</button></div>')}catch(x){$('#npE').innerHTML=`<div class="alert err">${esc(x.message)}</div>`}});
+}
+function logoutConfirm(){
+  openModal(`<h2>Uscire da questo telefono?</h2><p class="small mut">Per rientrare ti servirà di nuovo il link personale${isAdmin()?' o la password':''}.</p><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="loGo">Esci</button></div>`);
+  $('#loGo').addEventListener('click',async()=>{if(mode==='db')await window.BACKEND.logout();meId=null;lsSet('condo-me','');location.replace(location.pathname)});
+}
+function profileMissing(){
+  openModal(`<h2>Profilo non trovato</h2><p>Il tuo profilo non è più presente nell'anagrafica del condominio, oppure il tuo link è stato rigenerato. Chiedi all'amministratore un nuovo invito.</p><div class="actions"><button class="pri" id="loGo">Esci</button></div>`,true);
+  $('#loGo').addEventListener('click',async()=>{await window.BACKEND.logout();location.replace(location.pathname)});
+}
+const role=()=>me()?.ruolo||'condomino';
+const isAdmin=()=>role()==='amministratore';
+const isStaff=()=>isAdmin()||role()==='consigliere';
+function setMe(id){meId=id;lsSet('condo-me',id);closeModal();refresh(true)}
+let consentAsked='';
+function pickProfile(){
+  const ps=Object.entries(D.people).sort((a,b)=>(a[1].ruolo==='amministratore'?-1:0)-(b[1].ruolo==='amministratore'?-1:0)||unitKey(a[1]).localeCompare(unitKey(b[1]),'it',{numeric:true}));
+  openModal(`<h2>Chi sei?</h2><p class="small mut">Se hai aperto l'app dal link dell'invito WhatsApp sei già riconosciuto. Altrimenti scegli il tuo nome e inserisci il codice personale ricevuto nell'invito.</p>
+  <div class="list">${ps.map(([id,p])=>`<button class="person" data-pick="${esc(id)}"><span class="av">${esc(initials(p))}</span><span style="flex:1"><b>${esc(pname(p))}</b><br><span class="small mut">${esc(unitLabel(p)||'Amministrazione')}</span></span>${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo]||p.ruolo)}</span>`:''}</button>`).join('')}</div>
+
+  ${me()?'<div class="actions"><button class="ghost" data-close>Chiudi</button></div>':''}`);
+}
+
+/* ================= navigazione ================= */
+const VIEWS=['bacheca','chat','letture','guasti','altro','documenti','prenotazioni','numeri','privacy','installa','anagrafica','archivio'];
+const NAVOF={documenti:'altro',prenotazioni:'altro',numeri:'altro',privacy:'altro',installa:'altro',anagrafica:'altro',archivio:'altro'};
+let view='bacheca';
+function route(){const h0=location.hash.slice(1);if(/^acc-[a-z0-9]{6,12}$/i.test(h0)){if(mode==='db'||mode==='login'){location.reload();return}pendingCode=h0.slice(4);try{history.replaceState(null,'',location.pathname+location.search+'#bacheca')}catch(e){location.hash='bacheca'}}
+  if(me()&&$('#modal').classList.contains('open'))closeModal();const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'bacheca';refresh(true)}
+window.addEventListener('hashchange',route);
+
+let lastView='';
+function refresh(force){
+  const ready=COLS.every(c=>loaded[c]);
+  const s=settings();
+  $('#condoName').textContent=s.name||'Casiraghi 600';
+  if(mode==='login'){for(const v of ['loading','welcome',...VIEWS])$('#v-'+v).classList.add('hidden');$('#nav').classList.add('hidden');$('#hsub').textContent=DEFAULT_ADDRESS+' · v'+APP_VERSION;$('#meAv').textContent='?';$('#meName').textContent='Accedi';if(!$('#modal').classList.contains('open'))loginScreen();return}
+  const hasPeople=Object.keys(D.people).length>0;
+  for(const v of ['loading','welcome',...VIEWS])$('#v-'+v).classList.add('hidden');
+  $('#nav').classList.toggle('hidden',!(ready&&hasPeople));
+  if(!ready){$('#v-loading').classList.remove('hidden');return}
+  if(!hasPeople){$('#v-welcome').classList.remove('hidden');$('#hsub').textContent=DEFAULT_ADDRESS+' · v'+APP_VERSION;$('#meName').textContent='—';return}
+  if(!me()){$('#meAv').textContent='?';$('#meName').textContent='Accedi';if(!$('#modal').classList.contains('open'))(mode==='db'?profileMissing():pickProfile())}
+  else{$('#meAv').textContent=initials(me());$('#meName').textContent=(me().nome||pname(me())).split(' ')[0]}
+  $('#hsub').textContent=(s.address||DEFAULT_ADDRESS)+' · v'+APP_VERSION;
+  $('#v-'+view).classList.remove('hidden');
+  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(NAVOF[view]||view));
+  $('#importBtn').classList.toggle('hidden',!isAdmin());
+  $('#exportPeople').classList.toggle('hidden',!isAdmin());$('#wipeBtn').classList.toggle('hidden',!isAdmin());$('#inviteBtn').classList.toggle('hidden',!isAdmin());
+  $('#newNotice').classList.toggle('hidden',!isStaff());
+  for(const b of ['#newDoc','#newSpace','#newContact'])$(b).classList.toggle('hidden',!isStaff());
+  drawInstall();drawNotices();drawChat();drawReadings();drawPeople();drawReminder();drawTickets();drawTiles();drawDocs();drawBooking();drawContacts();drawPrivacy();drawArchive();
+  if(me()&&!me().consentAt&&!$('#modal').classList.contains('open'))consentForm();
+  autoRemind();migratePrivacy();
+  if(force&&view!==lastView){window.scrollTo(0,0)}
+  lastView=view;
+}
+
+/* ================= allegati ================= */
+async function compressImage(file,max,q){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const k=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q));
+  }finally{URL.revokeObjectURL(url)}
+}
+const blobToDataUrl=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function storeFile(file,prefix){
+  const isImg=/^image\//.test(file.type);
+  let blob=file;
+  if(isImg){try{blob=await compressImage(file,1600,.82)||file}catch(e){}}
+  if(assets){
+    const r=await assets.upload(blob,{prefix});return {name:file.name,type:isImg?'image/jpeg':(file.type||'application/octet-stream'),size:r.sizeBytes,url:r.url,id:r.id};
+  }
+  if(isImg){const small=await compressImage(file,640,.6);return {name:file.name,type:'image/jpeg',size:small.size,url:await blobToDataUrl(small)}}
+  if(file.size<150000)return {name:file.name,type:file.type,size:file.size,url:await blobToDataUrl(file),inline:true};
+  throw new Error('In questa modalità di prova si possono allegare solo foto o file sotto 150 KB.');
+}
+function attHtml(list){
+  if(!list||!list.length)return '';
+  return '<div class="atts">'+list.map(a=>{const u=safeUrl(a.url);
+    if(/^image\//.test(a.type)&&u)return `<a class="att" href="#" data-lb="${esc(u)}"><img src="${esc(u)}" alt="${esc(a.name)}"></a>`;
+    return u&&!a.inline?`<a class="att" href="${esc(u)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`:`<span class="att">📎 ${esc(a.name)}</span>`}).join('')+'</div>';
+}
+
+/* ================= bacheca ================= */
+const CATS={avviso:'Avviso',assemblea:'Assemblea',lavori:'Lavori',scadenza:'Scadenza',verbale:'Verbale'};
+function drawNotices(){
+  if(view!=='bacheca')return;
+  const list=Object.entries(D.notices).filter(([,n])=>!n.deletedAt).sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||String(b[1].ts).localeCompare(String(a[1].ts)));
+  $('#notices').innerHTML=list.length?list.map(([id,n])=>{const a=D.people[n.author];return `<article class="card notice ${n.pin?'pin':''}">
+    <div class="meta">${n.pin?'<span class="tag pink">In evidenza</span> ':''}<span class="tag">${esc(CATS[n.cat]||'Avviso')}</span> · ${esc(fmtTime(n.ts))} · ${esc(pname(a))}</div>
+    <h2 style="margin:6px 0">${esc(n.title)}</h2><div style="white-space:pre-wrap">${esc(n.body)}</div>${attHtml(n.att)}${ackHtml(id,n)}
+    ${isStaff()?`<div class="actions"><button class="ghost sm" data-pin="${esc(id)}">${n.pin?'Togli evidenza':'Metti in evidenza'}</button><button class="ghost sm" data-delnotice="${esc(id)}">Elimina</button></div>`:''}</article>`}).join(''):'<div class="empty">Nessun avviso pubblicato.</div>';
+}
+function noticeForm(){
+  openModal(`<h2>Nuovo avviso</h2><form id="nf">
+  <div class="field"><label for="nTitle">Titolo</label><input id="nTitle" required maxlength="120"></div>
+  <div class="field"><label for="nCat">Categoria</label><select id="nCat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+  <div class="field"><label for="nBody">Testo</label><textarea id="nBody" rows="5" required></textarea></div>
+  <div class="field"><label for="nFile">Allegati (PDF, foto, verbali)</label><input type="file" id="nFile" multiple></div>
+  <label class="check"><input type="checkbox" id="nPin"> Metti in evidenza</label>
+  <label class="check" style="margin-top:8px"><input type="checkbox" id="nAck"> Chiedi conferma di lettura a tutti i condomini</label>
+  <div id="nErr"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Pubblica</button></div></form>`);
+  $('#nf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter||e.target.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Pubblicazione…';
+    try{const att=[];for(const f of $('#nFile').files)att.push(await storeFile(f));
+      await put('notices','n-'+uid(),{title:$('#nTitle').value.trim(),body:$('#nBody').value.trim(),cat:$('#nCat').value,pin:$('#nPin').checked,ack:$('#nAck').checked,author:meId,ts:new Date().toISOString(),att});closeModal()}
+    catch(err){$('#nErr').innerHTML=`<div class="alert err">${esc(err.message||'Errore nel salvataggio')}</div>`;btn.disabled=false;btn.textContent='Pubblica'}});
+}
+
+/* ================= chat ================= */
+let chan='generale';
+const dmId=(a,b)=>'dm~'+[a,b].sort().join('~');
+function myChans(){
+  const set=new Map();set.set('generale',{name:'Generale',last:''});
+  for(const m of Object.values(D.messages)){
+    if(m.ch.startsWith('dm~')){const ids=m.ch.slice(3).split('~');if(!ids.includes(meId))continue;const other=ids.find(x=>x!==meId)||meId;
+      const c=set.get(m.ch)||{name:pname(D.people[other]),last:''};if(String(m.ts)>c.last)c.last=String(m.ts);set.set(m.ch,c)}
+    else if(m.ch==='generale'){const c=set.get('generale');if(String(m.ts)>c.last)c.last=String(m.ts)}
+  }
+  if(chan.startsWith('dm~')&&!set.has(chan)){const other=chan.slice(3).split('~').find(x=>x!==meId);set.set(chan,{name:pname(D.people[other]),last:'9'})}
+  return [...set.entries()].sort((a,b)=>a[0]==='generale'?-1:b[0]==='generale'?1:b[1].last.localeCompare(a[1].last));
+}
+const seenKey=c=>'condo-seen-'+meId+'-'+c;
+function unread(c,last){return last&&last>(lsGet(seenKey(c))||'')}
+let lastMsgCount=-1,lastChan='';
+function drawChat(){
+  const chs=myChans();
+  const unreadN=chs.filter(([c,v])=>c!==chan||view!=='chat'?unread(c,v.last):false).length;
+  const dot=$('#chatDot');dot.textContent=unreadN;dot.classList.toggle('hidden',!unreadN);
+  if(view!=='chat')return;
+  $('#chans').innerHTML=chs.map(([c,v])=>`<button class="${c===chan?'on':''}" data-chan="${esc(c)}">${c==='generale'?'#':'<span class="av" style="width:24px;height:24px;font-size:11px">'+esc(v.name.split(' ').map(s=>s[0]).join('').slice(0,2))+'</span>'} ${esc(v.name)}${c!==chan&&unread(c,v.last)?' <span class="tag pink">nuovo</span>':''}</button>`).join('');
+  const cur=chs.find(x=>x[0]===chan);
+  $('#chanTitle').textContent=chan==='generale'?'Chat generale, visibile a tutti i condomini':'Messaggio privato con '+(cur?cur[1].name:'');
+  const msgs=Object.values(D.messages).filter(m=>m.ch===chan).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+  const box=$('#msgs');const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  box.innerHTML=msgs.length?msgs.map(m=>{const p=D.people[m.from];const mine=m.from===meId;return `<div class="msg ${mine?'me':''}"><div class="meta">${mine?'Tu':esc(pname(p))}${p&&p.ruolo&&p.ruolo!=='condomino'&&!mine?' · '+esc(ROLES[p.ruolo]):''} · ${esc(fmtTime(m.ts))}</div>${m.text?`<div style="white-space:pre-wrap">${esc(m.text)}</div>`:''}${attHtml(m.att)}</div>`}).join(''):'<div class="empty">Ancora nessun messaggio. Scrivi il primo.</div>';
+  if(atBottom||msgs.length!==lastMsgCount||chan!==lastChan)box.scrollTop=box.scrollHeight;
+  lastMsgCount=msgs.length;lastChan=chan;
+  if(cur&&cur[1].last)lsSet(seenKey(chan),cur[1].last);
+}
+let pendingFiles=[];
+function drawPending(){$('#chatPending').textContent=pendingFiles.length?'Da allegare: '+pendingFiles.map(f=>f.name).join(', '):''}
+async function sendMsg(e){
+  e.preventDefault();
+  const text=$('#chatText').value.trim();
+  if(!text&&!pendingFiles.length)return;
+  if(!me())return loginScreen();
+  const btn=$('#composeForm [type=submit]');btn.disabled=true;
+  try{const att=[];for(const f of pendingFiles)att.push(await storeFile(f));
+    await put('messages','m-'+Date.now()+'-'+uid(),{ch:chan,from:meId,text,att,ts:new Date().toISOString()});
+    $('#chatText').value='';pendingFiles=[];$('#chatFile').value='';drawPending()}
+  catch(err){$('#chatPending').textContent=err.message||'Invio non riuscito'}
+  btn.disabled=false;
+}
+function dmPicker(){
+  const ps=Object.entries(D.people).filter(([id])=>id!==meId).sort((a,b)=>pname(a[1]).localeCompare(pname(b[1]),'it'));
+  openModal(`<h2>Nuovo messaggio privato</h2><input type="search" id="dmSearch" placeholder="Cerca" aria-label="Cerca" style="margin-bottom:10px"><div class="list" id="dmList">${ps.map(([id,p])=>`<button class="person" data-dm="${esc(id)}" data-q="${esc((pname(p)+' '+unitLabel(p)).toLowerCase())}"><span class="av">${esc(initials(p))}</span><span style="flex:1"><b>${esc(pname(p))}</b><br><span class="small mut">${esc(unitLabel(p)||ROLES[p.ruolo]||'')}</span></span></button>`).join('')}</div><div class="actions"><button class="ghost" data-close>Chiudi</button></div>`);
+  $('#dmSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();for(const b of document.querySelectorAll('#dmList [data-q]'))b.classList.toggle('hidden',!b.dataset.q.includes(q))});
+}
+function openDm(id){chan=dmId(meId,id);closeModal();if(location.hash!=='#chat')location.hash='chat';else refresh(true)}
+
+/* ================= letture ================= */
+function units(){
+  const m=new Map();
+  for(const [id,p] of Object.entries(D.people)){if(p.ruolo==='amministratore'&&!p.interno&&!p.codice)continue;const k=unitKey(p);if(!m.has(k))m.set(k,{key:k,scala:p.scala,piano:p.piano,interno:p.interno,dest:p.dest,cat:p.cat,people:[]});m.get(k).people.push([id,p])}
+  return [...m.values()].sort((a,b)=>String(a.scala||'').localeCompare(String(b.scala||''),'it')||String(a.interno||'').localeCompare(String(b.interno||''),'it',{numeric:true}));
+}
+const NOMETER=/interrat|esterna|solaio|lastrico|box|cantin|posto auto|autorimess|garage|magazzin|deposito/i;
+const meteredDefault=x=>{if(x.dest)return !NOMETER.test(x.dest);if(x.cat)return !/^(C0?[2-7]|F)/i.test(String(x.cat).trim());return true};
+const metered=x=>{const o=(settings().meters||{})[unitKey(x.key?{codice:x.key}:x)];return typeof o==='boolean'?o:meteredDefault(x)};
+const readUnits=()=>units().filter(metered);
+const windowState=()=>{const s=settings();const t=localDay();if(s.start&&t<s.start)return 'before';if(s.end&&t>s.end)return 'after';return 'open'};
+const windowText=()=>{const s=settings();const w=windowState();if(!s.start&&!s.end)return '';if(w==='before')return 'La raccolta apre il '+dayLabel(s.start)+(s.end?' e chiude il '+dayLabel(s.end):'')+'.';if(w==='after')return 'La raccolta si è chiusa il '+dayLabel(s.end)+'.';return 'Raccolta aperta'+(s.start?' dal '+dayLabel(s.start):'')+(s.end?' al '+dayLabel(s.end)+' compreso':'')+'.'};
+const readsOf=k=>Object.values(D.readings).filter(r=>r.unit===k).sort((a,b)=>a.period.localeCompare(b.period));
+function prevOf(k,period){const rs=readsOf(k).filter(r=>r.period<period);return {prev:rs[rs.length-1]||null,prev2:rs[rs.length-2]||null}}
+function checks(k,period,cold,hot){
+  const {prev,prev2}=prevOf(k,period);const out=[];
+  for(const [t,v,lab,lim] of [['cold',cold,'fredda',80],['hot',hot,'calda',40]]){
+    if(v==null)continue;
+    const p=prev?num(prev[t]):null;
+    if(p==null)continue;
+    const cons=v-p;
+    if(cons<0){out.push({lvl:'err',t,msg:`Acqua ${lab}: la lettura (${fmtN(v)}) è inferiore alla precedente (${fmtN(p)}). Controlla le cifre.`});continue}
+    const p2=prev2?num(prev2[t]):null;const before=p2!=null?p-p2:null;
+    if(cons===0)out.push({lvl:'warn',t,msg:`Acqua ${lab}: consumo nullo rispetto alla lettura precedente.`});
+    else if(before!=null&&before>0&&cons>before*2.5&&cons-before>5)out.push({lvl:'warn',t,msg:`Acqua ${lab}: consumo di ${fmtN(cons)} m³, più del doppio del periodo precedente (${fmtN(before)} m³).`});
+    else if(before==null&&cons>lim)out.push({lvl:'warn',t,msg:`Acqua ${lab}: consumo di ${fmtN(cons)} m³ insolitamente alto.`});
+  }
+  return out;
+}
+function drawReadings(){
+  if(view!=='letture')return;
+  const s=settings();const P=s.period;const u=me();
+  let mine='';
+  if(u&&(u.interno||u.codice)&&!metered(u)){mine=`<p class="mut">L'unità ${esc(u.codice||unitLabel(u))}${u.dest?' ('+esc(u.dest.toLowerCase())+')':''} non ha contatori dell'acqua da leggere.</p>`}
+  else if(u&&(u.interno||u.codice)){
+    const k=unitKey(u);const r=D.readings['r-'+safeId(k)+'-'+P];const {prev}=prevOf(k,P);
+    const meter=(t,lab)=>{const cur=r?num(r[t]):null;const p=prev?num(prev[t]):null;const ph=r&&safeUrl(r[t+'Photo']);
+      return `<div class="meter ${t}"><h3><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="${t}-t"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>Acqua ${lab}</h3>
+      <div class="big">${cur!=null?fmtN(cur)+' <span class="small">m³</span>':'<span class="mut">da inviare</span>'}</div>
+      <div class="small mut">Precedente (${prev?esc(perLabel(prev.period)):'–'}): ${fmtN(p)} m³${cur!=null&&p!=null?' · consumo <b>'+fmtN(cur-p)+' m³</b>':''}</div>
+      ${ph?`<img class="thumb" style="margin-top:8px" src="${esc(ph)}" data-lb="${esc(ph)}" alt="Foto contatore">`:''}</div>`};
+    const ws=windowState();
+    mine=`<p class="mut">${esc(unitLabel(u))} · periodo <b>${esc(perLabel(P))}</b></p>${windowText()?`<div class="alert ${ws==='open'?'ok':'warn'}">${esc(windowText())}</div>`:''}
+    <div class="meters">${meter('cold','fredda')}${meter('hot','calda')}</div>
+    ${r&&r.flags&&r.flags.length?`<div class="alert warn">Segnalazioni: ${r.flags.map(esc).join(' ')}</div>`:''}
+    ${r?`<div class="alert ok">Lettura inviata il ${esc(fmtTime(r.ts))} da ${esc(pname(D.people[r.by]))}.</div>`:''}
+    <div class="bar" style="margin-top:12px"><button class="pri" id="doReading" ${ws!=='open'&&!isAdmin()?'disabled':''}>${r?'Correggi lettura':'Invia autolettura'}</button>${r&&(ws==='open'||isAdmin())?'<button class="ghost" id="delReading">Elimina lettura</button>':''}${ws!=='open'&&!isAdmin()?'<span class="small mut">Fuori dal periodo di raccolta non si possono inviare letture.</span>':''}</div>
+    ${readsOf(k).length?`<h2>Storico della tua unità</h2><div class="scroll"><table><thead><tr><th>Periodo</th><th>Fredda m³</th><th>Calda m³</th><th>Data invio</th></tr></thead><tbody>${readsOf(k).slice().reverse().map(x=>`<tr><td>${esc(perLabel(x.period))}</td><td class="cold-t">${fmtN(num(x.cold))}</td><td class="hot-t">${fmtN(num(x.hot))}</td><td>${esc(fmtTime(x.ts))}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  } else if(u){mine='<p class="mut">Il tuo profilo non è collegato a un\'unità immobiliare: qui sotto vedi la situazione di tutte le unità.</p>'}
+  $('#myReading').innerHTML=mine;
+  if(!isStaff()){$('#adminReadings').innerHTML='';return}
+  const us=readUnits();
+  const rows=us.map(x=>{const r=D.readings['r-'+safeId(x.key)+'-'+P];const {prev}=prevOf(x.key,P);return {x,r,prev}});
+  const sent=rows.filter(o=>o.r).length;const flagged=rows.filter(o=>o.r&&o.r.flags&&o.r.flags.length).length;
+  const pct=us.length?Math.round(sent/us.length*100):0;
+  $('#adminReadings').innerHTML=`<h2>Stato invii · ${esc(perLabel(P))}</h2>${units().length>us.length?`<p class="small mut">${units().length-us.length} unità senza contatori dell'acqua sono escluse (per esempio box, solai, aree esterne).</p>`:''}
+  <div class="stat"><div><b>${sent}/${us.length}</b>inviate</div><div><b>${us.length-sent}</b>mancanti</div><div><b>${flagged}</b>con anomalie</div></div>
+  <div class="prog" aria-label="${pct}% inviate"><i style="width:${pct}%"></i></div>
+  ${windowText()?`<p class="small"><b>${esc(windowText())}</b></p>`:'<p class="small mut">Nessun periodo di raccolta impostato: tocca "Imposta periodo" per scegliere le date.</p>'}
+  ${windowState()==='after'&&isAdmin()?`<div class="card" style="border:2px solid var(--pink)"><b>Raccolta chiusa: invia il file delle letture</b><p class="small">Email di raccolta: <b>${esc(s.email||DEFAULT_EMAIL)}</b>${s.sentAt&&s.sentFor===P?' · file già segnato come inviato il '+esc(fmtTime(s.sentAt)):''}</p><div class="bar"><button class="pri sm" id="sendFile">Prepara invio</button></div></div>`:''}
+  <div class="bar">${isAdmin()?'<button class="pri sm" id="remind">Sollecita chi manca</button><button class="sea sm" id="period">Imposta periodo</button><button class="sea sm" id="metersBtn">Unità con contatori</button>':''}${isAdmin()?'<button class="ghost sm" id="exportR">Esporta CSV</button>':'<span class="small mut">🔒 Valori e foto delle letture sono visibili solo all\'amministratore.</span>'}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Unità</th><th>Condomini</th><th>Fredda</th><th>Calda</th><th>Foto</th><th>Stato</th></tr></thead><tbody>
+  ${rows.map(({x,r,prev})=>{const pc=prev?num(prev.cold):null,ph=prev?num(prev.hot):null;const c=r?num(r.cold):null,h=r?num(r.hot):null;
+    return `<tr><td><b>${esc(x.scala?x.scala+'/':'')}${esc(x.interno||x.key)}</b><br><span class="small mut">${x.piano!==''&&x.piano!=null?'Piano '+esc(x.piano):''}</span></td>
+    <td>${x.people.map(([,p])=>esc(pname(p))).join('<br>')}</td>
+    <td class="cold-t">${r&&!isAdmin()?'🔒':r?fmtN(c)+(pc!=null&&c!=null?'<br><span class="small">+'+fmtN(c-pc)+' m³</span>':''):'–'}</td>
+    <td class="hot-t">${r&&!isAdmin()?'🔒':r?fmtN(h)+(ph!=null&&h!=null?'<br><span class="small">+'+fmtN(h-ph)+' m³</span>':''):'–'}</td>
+    <td>${r&&isAdmin()?['cold','hot'].map(t=>safeUrl(r[t+'Photo'])?`<img class="thumb" src="${esc(safeUrl(r[t+'Photo']))}" data-lb="${esc(safeUrl(r[t+'Photo']))}" alt="Foto ${t==='cold'?'fredda':'calda'}">`:'').join(' '):''}</td>
+    <td>${!r?'<span class="tag">Mancante</span>':(r.flags&&r.flags.length?`<span class="tag warn" title="${esc(r.flags.join(' '))}">Da verificare</span><br><span class="small">${esc(r.flags.join(' '))}</span>`:'<span class="tag ok">Inviata</span>')}</td></tr>`}).join('')}
+  </tbody></table></div>`;
+}
+function readingForm(){
+  const u=me();const s=settings();const P=s.period;const k=unitKey(u);const id='r-'+safeId(k)+'-'+P;const r=D.readings[id];const {prev}=prevOf(k,P);
+  const photos={cold:r?.coldPhoto||'',hot:r?.hotPhoto||''};const ocr={cold:r?.coldOcr??null,hot:r?.hotOcr??null};
+  const lastMat=t=>{const rs=readsOf(k).filter(x=>x[t+'Mat']);return rs.length?rs[rs.length-1][t+'Mat']:''};
+  const aiOk=!!(sampler&&canImages);
+  openModal(`<h2>Autolettura ${esc(perLabel(P))}</h2><p class="small mut">${esc(unitLabel(u))}. ${aiOk?'Scatta prima la foto: l\'app prova a leggere da sola le cifre e la matricola, tu controlli e confermi.':'Inserisci le cifre nere del contatore (m³) e scatta una foto in cui si leggano bene numeri e matricola.'}</p>
+  <form id="rf">${[['cold','fredda'],['hot','calda']].map(([t,lab])=>`<div class="meter ${t}" style="margin-bottom:12px"><h3 class="${t}-t">Acqua ${lab}</h3>
+    <div class="photo-pick" style="margin:0 0 10px"><label style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;font-weight:600">📷 Foto contatore<input type="file" accept="image/*" capture="environment" id="p_${t}" class="hidden"></label><img id="pi_${t}" class="${photos[t]?'':'hidden'}" src="${esc(safeUrl(photos[t]))}" alt="Anteprima"><span class="small mut" id="ps_${t}"></span></div>
+    <div id="ocr_${t}"></div>
+    <div class="row"><div class="field"><label for="r_${t}">Lettura attuale (m³)</label><input id="r_${t}" inputmode="decimal" required value="${r&&r[t]!=null?esc(String(r[t]).replace('.',',')):''}" placeholder="${prev?'precedente '+esc(fmtN(num(prev[t]))):'es. 123,456'}"></div>
+    <div class="field"><label for="m_${t}">Matricola contatore</label><input id="m_${t}" value="${esc(r?.[t+'Mat']||lastMat(t))}" placeholder="numero di serie"></div></div></div>`).join('')}
+  <div id="rChecks"></div>
+  <div class="field hidden" id="noteBox"><label for="rNote">Nota per l'amministratore (obbligatoria se c'è un errore)</label><textarea id="rNote" rows="2">${esc(r?.note||'')}</textarea></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit" id="rSave">Invia lettura</button></div></form>`);
+  const live=()=>{const c=checks(k,P,num($('#r_cold').value),num($('#r_hot').value));
+    for(const [t,lab] of [['cold','fredda'],['hot','calda']]){
+      const m=$('#m_'+t).value.trim(),lm=lastMat(t);
+      if(m&&lm&&norm(m)!==norm(lm))c.push({lvl:'warn',t,msg:`Acqua ${lab}: matricola ${m} diversa dalla precedente (${lm}). Il contatore è stato sostituito?`});
+      const v=num($('#r_'+t).value);if(ocr[t]!=null&&v!=null&&Math.abs(v-ocr[t])>=1)c.push({lvl:'warn',t,msg:`Acqua ${lab}: il valore inserito (${fmtN(v)}) è diverso da quello letto nella foto (${fmtN(ocr[t])}).`});
+    }
+    $('#rChecks').innerHTML=c.map(x=>`<div class="alert ${x.lvl}">${esc(x.msg)}</div>`).join('');$('#noteBox').classList.toggle('hidden',!c.length);return c};
+  for(const t of ['cold','hot']){$('#r_'+t).addEventListener('input',live);$('#m_'+t).addEventListener('input',live)}live();
+  const readPhoto=async(t,blob)=>{
+    if(!aiOk)return;const box=$('#ocr_'+t);box.innerHTML='<div class="ocr">Sto leggendo le cifre dalla foto…</div>';
+    try{const j=await sampler.json('Questa è la foto di un contatore dell\'acqua '+(t==='cold'?'fredda':'calda')+' in un condominio italiano. Leggi la lettura in metri cubi: le cifre nere sono i m³ interi, le cifre rosse (se presenti) sono i decimali. Leggi anche la matricola (numero di serie stampato sul quadrante). Rispondi solo con JSON: {"lettura": numero oppure null, "matricola": stringa oppure null, "leggibile": true/false, "nota": breve frase in italiano se qualcosa non si legge}. Esempio: {"lettura": 1234.567, "matricola": "18AB123456", "leggibile": true, "nota": ""}',{images:[blob],modelTier:'default'});
+      if(!$('#ocr_'+t))return;
+      const v=typeof j?.lettura==='number'?j.lettura:num(j?.lettura);const mat=j?.matricola?String(j.matricola).slice(0,40):'';
+      ocr[t]=v;
+      if(v==null){box.innerHTML=`<div class="ocr">Non riesco a leggere le cifre${j?.nota?': '+esc(String(j.nota).slice(0,160)):''}. Inseriscile a mano.</div>`;return}
+      box.innerHTML=`<div class="ocr">Dalla foto leggo <b>${esc(fmtN(v))} m³</b>${mat?' · matricola <b>'+esc(mat)+'</b>':''}. Controlla che sia giusto.</div>`;
+      if(!$('#r_'+t).value.trim())$('#r_'+t).value=String(v).replace('.',',');
+      if(mat&&!$('#m_'+t).value.trim())$('#m_'+t).value=mat;
+      live();
+    }catch(e){if($('#ocr_'+t))box.innerHTML=e&&(e.code==='not_granted'||e.code==='sampling_disabled')?'':'<div class="ocr">Lettura automatica non disponibile: inserisci le cifre a mano.</div>'}
+  };
+  for(const t of ['cold','hot']){$('#p_'+t).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#ps_'+t).textContent='Caricamento…';$('#rSave').disabled=true;
+    let small=null;try{small=await compressImage(f,1600,.85)}catch(er){}
+    readPhoto(t,small||f);
+    try{const a=await storeFile(f,'r/'+safeId(k));photos[t]=a.url;const img=$('#pi_'+t);img.src=safeUrl(a.url);img.classList.remove('hidden');$('#ps_'+t).textContent='Foto pronta'}
+    catch(err){$('#ps_'+t).textContent=err.message||'Errore foto'}$('#rSave').disabled=false})}
+  $('#rf').addEventListener('submit',async e=>{e.preventDefault();const c=live();const note=$('#rNote').value.trim();
+    if(windowState()!=='open'&&!isAdmin()){$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">Il periodo di raccolta non è aperto.</div>');return}
+    if(!photos.cold||!photos.hot){$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">Servono le foto di entrambi i contatori.</div>');return}
+    if(c.some(x=>x.lvl==='err')&&!note){$('#rNote').focus();$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">Aggiungi una nota che spieghi la lettura (per esempio contatore sostituito).</div>');return}
+    $('#rSave').disabled=true;$('#rSave').textContent='Invio…';
+    try{const hist=[...(r?.history||[])];if(r)hist.push({ts:r.ts,by:r.by,cold:r.cold,hot:r.hot});await put('readings',id,{history:hist,unit:k,period:P,cold:num($('#r_cold').value),hot:num($('#r_hot').value),coldMat:$('#m_cold').value.trim(),hotMat:$('#m_hot').value.trim(),coldOcr:ocr.cold,hotOcr:ocr.hot,coldPhoto:photos.cold,hotPhoto:photos.hot,by:meId,ts:new Date().toISOString(),note,flags:c.map(x=>x.msg)});closeModal()}
+    catch(err){$('#rSave').disabled=false;$('#rSave').textContent='Invia lettura';$('#rChecks').insertAdjacentHTML('afterbegin',`<div class="alert err">${esc(err.message||'Invio non riuscito')}</div>`)}});
+}
+function deleteReading(){
+  const u=me();if(!u)return;const P=settings().period;const k=unitKey(u);const id='r-'+safeId(k)+'-'+P;const r=D.readings[id];if(!r)return;
+  openModal(`<h2>Eliminare la lettura di ${esc(perLabel(P))}?</h2><p>Fredda ${esc(fmtN(num(r.cold)))} m³ · calda ${esc(fmtN(num(r.hot)))} m³, inviata il ${esc(fmtTime(r.ts))}.</p><p class="small mut">La tua unità tornerà tra quelle che devono ancora inviare la lettura. Potrai inviarne una nuova entro la chiusura della raccolta.</p><div id="drE"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="drGo">Elimina lettura</button></div>`);
+  $('#drGo').addEventListener('click',async e=>{e.target.disabled=true;
+    try{await put('rtrash','x-'+Date.now()+'-'+uid(),{...r,readingId:id,deletedAt:new Date().toISOString(),deletedBy:meId});await del('readings',id);closeModal()}
+    catch(err){$('#drE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;e.target.disabled=false}});
+}
+async function remindMissing(){
+  const P=settings().period;const miss=readUnits().filter(x=>!D.readings['r-'+safeId(x.key)+'-'+P]);
+  if(!miss.length)return openModal('<h2>Tutte le letture sono arrivate</h2><div class="actions"><button class="pri" data-close>Ok</button></div>');
+  openModal(`<h2>Sollecita ${miss.length} unità</h2><p>Invio un messaggio privato a ${miss.reduce((n,x)=>n+x.people.length,0)} condomini che non hanno ancora inviato la lettura di ${esc(perLabel(P))}.</p><div id="rmS"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="rmGo">Invia promemoria</button></div>`);
+  $('#rmGo').addEventListener('click',async e=>{e.target.disabled=true;let n=0;
+    for(const x of miss)for(const [pid] of x.people){if(pid===meId)continue;await put('messages','m-'+Date.now()+'-'+uid(),{ch:dmId(meId,pid),from:meId,text:`Promemoria: manca ancora l'autolettura dell'acqua di ${perLabel(P)}. Puoi inviarla dalla sezione Letture con le foto dei contatori. Grazie!`,att:[],ts:new Date().toISOString()});n++;$('#rmS').textContent='Inviati '+n}
+    closeModal()});
+}
+function periodForm(){
+  const s=settings();
+  openModal(`<h2>Periodo di raccolta letture</h2><form id="sf"><div class="field"><label for="sName">Nome del condominio</label><input id="sName" value="${esc(s.name||'')}"></div>
+  <div class="field"><label for="sPer">Mese di riferimento delle letture</label><input type="month" id="sPer" value="${esc(s.period)}" required></div>
+  <div class="row"><div class="field"><label for="sSt">Dal giorno</label><input type="date" id="sSt" value="${esc(s.start||'')}"></div><div class="field"><label for="sEn">Al giorno (compreso)</label><input type="date" id="sEn" value="${esc(s.end||'')}"></div></div>
+  <div class="field"><label for="sEm">Email di raccolta del file letture</label><input type="email" id="sEm" value="${esc(s.email||DEFAULT_EMAIL)}"></div>
+  <div id="sErr"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#sf').addEventListener('submit',async e=>{e.preventDefault();const st=$('#sSt').value,en=$('#sEn').value;if(st&&en&&en<st){$('#sErr').innerHTML='<div class="alert err">La data di chiusura è precedente a quella di apertura.</div>';return}
+    const n={...s,name:$('#sName').value.trim()||'Casiraghi 600',period:$('#sPer').value,start:st,end:en,email:$('#sEm').value.trim()||DEFAULT_EMAIL};delete n.deadline;await put('settings','app',n);alog('Periodo letture',perLabel(n.period)+': dal '+(dayLabel(st)||'-')+' al '+(dayLabel(en)||'-'));closeModal()});
+}
+
+function metersForm(){
+  const us=units();
+  openModal(`<h2>Unità con contatori dell'acqua</h2><p class="small mut">Spunta le unità a cui chiedere l'autolettura. Le altre non compaiono nello stato invii, nei solleciti e nell'esportazione.</p><div id="mList">${us.map(x=>`<label class="check" style="padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-meter="${esc(x.key)}" ${metered(x)?'checked':''}><span style="flex:1"><b>${esc(x.scala?x.scala+'/':'')}${esc(x.interno||x.key)}</b> ${x.piano!==''&&x.piano!=null?'· Piano '+esc(x.piano):''} ${x.dest?'· '+esc(x.dest):''}<br><span class="small mut">${x.people.map(([,p])=>esc(pname(p))).join(', ')}</span></span></label>`).join('')}</div>
+  <div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="mSave">Salva</button></div>`);
+  $('#mSave').addEventListener('click',async e=>{e.target.disabled=true;const meters={};
+    for(const c of document.querySelectorAll('[data-meter]')){const x=us.find(u=>u.key===c.dataset.meter);if(c.checked!==meteredDefault(x))meters[x.key]=c.checked}
+    await put('settings','app',{...settings(),meters});alog('Unità con contatori','Modificate le unità con contatori');closeModal()});
+}
+
+/* ================= archivio amministratore ================= */
+const AF={letture:'💧 Letture',avvisi:'📢 Avvisi',conferme:'✔ Conferme lettura',messaggi:'💬 Messaggi',guasti:'🔧 Guasti',documenti:'📁 Documenti',prenotazioni:'📅 Prenotazioni',privacy:'🔒 Privacy e consensi',inviti:'📨 Inviti',amministrazione:'⚙ Attività amministratore'};
+let arFolder='tutte';
+function buildEvents(){
+  const E=[];const nm=id=>pname(D.people[id]);const add=(ts,f,who,text,src,extra)=>{if(ts)E.push({ts:String(ts),f,who:who?nm(who):'',text,src,...(extra||{})})};
+  for(const [id,r] of Object.entries(D.readings)){
+    (r.history||[]).forEach((h,i)=>add(h.ts,'letture',h.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(h.cold))}, calda ${fmtN(num(h.hot))} (versione poi corretta)`,{col:'readings',id,hist:i}));
+    add(r.ts,'letture',r.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))} m³${r.coldMat?' (matr. '+r.coldMat+')':''}, calda ${fmtN(num(r.hot))} m³${r.hotMat?' (matr. '+r.hotMat+')':''}${(r.flags||[]).length?' · ANOMALIE: '+r.flags.join(' '):''}${r.note?' · nota: '+r.note:''}`,{col:'readings',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});
+  }
+  for(const [id,r] of Object.entries(D.rtrash)){add(r.ts,'letture',r.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))}, calda ${fmtN(num(r.hot))} (poi eliminata)`,{col:'rtrash',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});add(r.deletedAt,'letture',r.deletedBy,`Lettura eliminata: ${perLabel(r.period)} unità ${r.unit}`,{col:'rtrash',id})}
+  for(const [id,n] of Object.entries(D.notices)){add(n.ts,'avvisi',n.author,`Avviso pubblicato: ${n.title}${n.ack?' (con conferma di lettura)':''}${n.deletedAt?' · poi eliminato':''}`,{col:'notices',id});if(n.deletedAt)add(n.deletedAt,'avvisi',n.deletedBy,`Avviso eliminato: ${n.title}`,{col:'notices',id})}
+  for(const [id,a] of Object.entries(D.acks))add(a.ts,'conferme',a.person,`Confermata la lettura di: ${D.notices[a.notice]?.title||'avviso'}`,{col:'acks',id});
+  for(const [id,m] of Object.entries(D.messages)){
+    if(m.ch==='generale')add(m.ts,'messaggi',m.from,`Chat generale: ${m.text||''}${(m.att||[]).length?' ['+m.att.length+' allegati]':''}`,{col:'messages',id});
+    else{const ids=m.ch.slice(3).split('~');const other=ids.find(x=>x!==m.from)||ids[0];add(m.ts,'messaggi',m.from,ids.includes(meId)?`Messaggio privato a ${nm(other)}: ${m.text||''}`:`Messaggio privato a ${nm(other)} (contenuto riservato)`,{col:'messages',id})}
+  }
+  for(const [id,t] of Object.entries(D.tickets)){add(t.ts,'guasti',t.by,`Segnalazione: ${t.title} · ${t.place||''}${t.desc?' · '+t.desc:''}`,{col:'tickets',id},{photos:(t.att||[]).filter(a=>/^image\//.test(a.type)).map(a=>a.url)});(t.log||[]).forEach((l,i)=>add(l.ts,'guasti',l.by,`Aggiornamento "${t.title}": ${l.status?TK[l.status]?.[0]+'. ':''}${l.text||''}`,{col:'tickets',id,log:i}))}
+  for(const [id,d] of Object.entries(D.docs)){add(d.ts,'documenti',d.by,`Documento caricato: ${d.title} (${d.cat}, ${d.year})${d.deletedAt?' · poi eliminato':''}`,{col:'docs',id});if(d.deletedAt)add(d.deletedAt,'documenti',d.deletedBy,`Documento eliminato: ${d.title}`,{col:'docs',id})}
+  for(const [id,c] of Object.entries(D.contacts))if(c.deletedAt)add(c.deletedAt,'amministrazione',c.deletedBy,`Numero utile eliminato: ${c.name}`,{col:'contacts',id});
+  for(const [id,b] of Object.entries(D.bookings))add(b.ts,'prenotazioni',b.by,`Prenotazione ${D.spaces[b.space]?.name||'spazio'}: ${dayLabel(b.date)} ${b.slot}`,{col:'bookings',id});
+  for(const [id,p] of Object.entries(D.people)){
+    if(p.consentAt)add(p.consentAt,'privacy',id,'Presa visione dell\'informativa privacy',{col:'people',id,field:'consentAt'});
+    if(shareOf(id).ts)add(shareOf(id).ts,'privacy',id,`Autorizzazione recapiti: ${VIS[p.share.vis||'nessuno']}`,{col:'people',id,field:'share'});
+    if(p.invitedAt)add(p.invitedAt,'inviti',null,`Invito WhatsApp inviato a ${pname(p)}`,{col:'people',id,field:'invitedAt'});
+  }
+  for(const [id,l] of Object.entries(D.adminlog))add(l.ts,'amministrazione',l.by,`${l.action}: ${l.detail||''}`,{col:'adminlog',id});
+  return E.sort((a,b)=>b.ts.localeCompare(a.ts));
+}
+function filteredEvents(){
+  const from=$('#arFrom').value,to=$('#arTo').value,q=$('#arQ').value.toLowerCase().trim();
+  return buildEvents().filter(e=>(arFolder==='tutte'||e.f===arFolder)&&(!from||e.ts.slice(0,10)>=from)&&(!to||e.ts.slice(0,10)<=to)&&(!q||(e.who+' '+e.text).toLowerCase().includes(q)));
+}
+function drawArchive(){
+  if(view!=='archivio')return;
+  if(!isAdmin()){$('#arList').innerHTML='<div class="empty">🔒 Sezione riservata all\'amministratore.</div>';$('#arFolders').innerHTML='';return}
+  const all=buildEvents();const cnt=f=>all.filter(e=>e.f===f).length;
+  $('#arFolders').innerHTML=`<button class="sm ${arFolder==='tutte'?'on':''}" data-arf="tutte">Tutto (${all.length})</button>`+Object.entries(AF).map(([k,v])=>`<button class="sm ${arFolder===k?'on':''}" data-arf="${k}">${v} (${cnt(k)})</button>`).join('');
+  const ev=filteredEvents();let day='',h='';
+  for(const e of ev.slice(0,500)){const d=e.ts.slice(0,10);if(d!==day){day=d;h+=`<h2 style="font-size:16px;margin:18px 0 6px">${esc(new Date(e.ts).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h2>`}
+    h+=`<div class="card" style="padding:10px 14px;margin-bottom:8px;position:relative"><button class="ghost sm" style="float:right;margin-left:8px" data-evdel="${esc(JSON.stringify(e.src||{}))}" aria-label="Rimuovi">Rimuovi</button><div class="meta">${esc(new Date(e.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))} · ${esc(AF[e.f]||e.f)}${e.who?' · '+esc(e.who):''}</div><div class="small">${esc(e.text)}</div>${(e.photos||[]).length?`<div class="atts">${e.photos.map(u=>safeUrl(u)?`<img class="thumb" src="${esc(safeUrl(u))}" data-lb="${esc(safeUrl(u))}" alt="Foto">`:'').join('')}</div>`:''}</div>`}
+  $('#arList').innerHTML=(ev.length>500?`<p class="small mut">Mostro i 500 eventi più recenti di ${ev.length}: restringi le date o esporta il CSV.</p>`:'')+(h||'<div class="empty">Nessun evento in questo periodo.</div>');
+}
+const EVLAB=src=>src.hist!=null?'questa versione precedente della lettura':src.log!=null?'questo aggiornamento della segnalazione':src.field?'questa registrazione':({readings:'la lettura (anche dallo stato invii)',rtrash:'la lettura eliminata',notices:'l\'avviso',acks:'la conferma di lettura',messages:'il messaggio',tickets:'la segnalazione con tutti i suoi aggiornamenti',docs:'il documento',contacts:'il numero utile',bookings:'la prenotazione',adminlog:'questa voce del registro'}[src.col]||'l\'elemento');
+function removeEvent(src){
+  if(!isAdmin()||!src.col)return;
+  openModal(`<h2>Rimuovere definitivamente?</h2><p>Viene cancellato ${EVLAB(src)}. L'operazione non si può annullare.</p><p class="small mut">Gli eventuali file allegati restano in "File caricati", da dove puoi rimuoverli.</p><div id="evE"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="evGo">Rimuovi</button></div>`);
+  $('#evGo').addEventListener('click',async e=>{e.target.disabled=true;const cur=D[src.col][src.id];
+    try{
+      if(!cur){}
+      else if(src.hist!=null){const h=[...(cur.history||[])];h.splice(src.hist,1);await put(src.col,src.id,{...cur,history:h})}
+      else if(src.log!=null){const l=[...(cur.log||[])];l.splice(src.log,1);await put(src.col,src.id,{...cur,log:l})}
+      else if(src.field){const n={...cur};delete n[src.field];await put(src.col,src.id,n)}
+      else await del(src.col,src.id);
+      alog('Rimozione da archivio',src.col+' '+src.id);closeModal()}
+    catch(err){$('#evE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;e.target.disabled=false}});
+}
+function resetHistory(){
+  if(!isAdmin())return;
+  const nLog=Object.keys(D.adminlog).length,nTrash=Object.keys(D.rtrash).length+Object.values(D.notices).filter(x=>x.deletedAt).length+Object.values(D.docs).filter(x=>x.deletedAt).length+Object.values(D.contacts).filter(x=>x.deletedAt).length,nHist=Object.values(D.readings).reduce((n,r)=>n+(r.history||[]).length,0);
+  openModal(`<h2>Azzera cronologia</h2><p>Scegli cosa cancellare definitivamente. I dati in uso (anagrafica, letture attuali, avvisi, messaggi, segnalazioni) non vengono toccati.</p>
+  <label class="check" style="margin:8px 0"><input type="checkbox" id="rzLog" checked> Registro attività amministratore (${nLog})</label>
+  <label class="check" style="margin:8px 0"><input type="checkbox" id="rzTrash" checked> Elementi eliminati: letture, avvisi, documenti, numeri (${nTrash})</label>
+  <label class="check" style="margin:8px 0"><input type="checkbox" id="rzHist" checked> Versioni precedenti delle letture corrette (${nHist})</label>
+  <div class="field"><label for="rzTxt">Per confermare scrivi AZZERA</label><input id="rzTxt" autocomplete="off"></div><div id="rzS"></div>
+  <div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="rzGo" disabled>Azzera</button></div>`);
+  $('#rzTxt').addEventListener('input',e=>{$('#rzGo').disabled=e.target.value.trim().toUpperCase()!=='AZZERA'});
+  $('#rzGo').addEventListener('click',async e=>{e.target.disabled=true;let n=0;const st=()=>{$('#rzS').textContent='Eliminati '+(++n)};
+    try{
+      if($('#rzTrash').checked){for(const id of Object.keys(D.rtrash)){await del('rtrash',id);st()}for(const c of ['notices','docs','contacts'])for(const [id,x] of Object.entries(D[c]))if(x.deletedAt){await del(c,id);st()}}
+      if($('#rzHist').checked)for(const [id,r] of Object.entries(D.readings))if((r.history||[]).length){await put('readings',id,{...r,history:[]});st()}
+      if($('#rzLog').checked){for(const id of Object.keys(D.adminlog)){await del('adminlog',id);st()}}
+      await alog('Cronologia azzerata',[$('#rzLog').checked&&'registro',$('#rzTrash').checked&&'eliminati',$('#rzHist').checked&&'versioni letture'].filter(Boolean).join(', '));
+      closeModal()}
+    catch(err){$('#rzS').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`}});
+}
+function scrubUrl(u){const jobs=[];
+  for(const c of ['notices','docs','tickets','messages']){for(const [id,x] of Object.entries(D[c]))if((x.att||[]).some(a=>a.url===u))jobs.push([c,id,{...x,att:x.att.filter(a=>a.url!==u)}])}
+  for(const c of ['readings','rtrash'])for(const [id,x] of Object.entries(D[c]))if(x.coldPhoto===u||x.hotPhoto===u)jobs.push([c,id,{...x,coldPhoto:x.coldPhoto===u?'':x.coldPhoto,hotPhoto:x.hotPhoto===u?'':x.hotPhoto}]);
+  return jobs}
+async function filesForm(){
+  if(!isAdmin())return;
+  if(!assets){openModal('<h2>File caricati</h2><p>L\'elenco dei file non è disponibile in questa modalità.</p><div class="actions"><button class="pri" data-close>Ok</button></div>');return}
+  openModal('<h2>File caricati</h2><p class="small mut">Caricamento elenco…</p>');
+  let list=[],usage=null;try{const r=await assets.list();list=r.assets||[];usage=r.usage}catch(e){$('#sheet').innerHTML='<h2>File caricati</h2><div class="alert err">Elenco non disponibile.</div><div class="actions"><button class="pri" data-close>Chiudi</button></div>';return}
+  const used=u=>scrubUrl(u).length>0;
+  const sz=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.round((b||0)/1024)+' KB';
+  openModal(`<h2>File caricati (${list.length})</h2><p class="small mut">Foto dei contatori, allegati, documenti. Rimuovendo un file lo togli anche da avvisi, messaggi, letture o segnalazioni che lo contengono.</p>
+  <div class="list">${list.map(a=>{const u=a.url||('/_blob/'+a.id);const img=/^image\//.test(a.contentType||'');return `<div class="card" style="display:flex;gap:10px;align-items:center;padding:8px 12px">${img?`<img class="thumb" src="${esc(safeUrl(u))}" data-lb="${esc(safeUrl(u))}" alt="">`:'<span style="font-size:28px">📄</span>'}<div style="flex:1" class="small">${esc(a.contentType||'')} · ${esc(sz(a.sizeBytes))}<br><span class="mut">${used(u)?'in uso':'non collegato'}</span></div><button class="ghost sm" data-filedel="${esc(a.id)}" data-fileurl="${esc(u)}">Rimuovi</button></div>`}).join('')||'<div class="empty">Nessun file.</div>'}</div>
+  <div class="actions"><button class="pri" data-close>Chiudi</button></div>`);
+}
+async function removeFile(id,u){
+  openModal(`<h2>Rimuovere il file?</h2><p class="small mut">Il file viene cancellato definitivamente e tolto da tutti gli elementi che lo contengono.</p><div id="fE"></div><div class="actions"><button class="ghost" id="fBack">Indietro</button><button class="pri" id="fGo">Rimuovi</button></div>`);
+  $('#fBack').addEventListener('click',filesForm);
+  $('#fGo').addEventListener('click',async e=>{e.target.disabled=true;
+    try{for(const [c,i,o] of scrubUrl(u))await put(c,i,o);await assets.delete(id);alog('File rimosso',id);filesForm()}
+    catch(err){$('#fE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;e.target.disabled=false}});
+}
+function exportArchive(){
+  if(!isAdmin())return;
+  const rows=[['Data','Ora','Cartella','Persona','Descrizione']];
+  for(const e of filteredEvents()){const d=new Date(e.ts);rows.push([d.toLocaleDateString('it-IT'),d.toLocaleTimeString('it-IT'),(AF[e.f]||e.f).replace(/^\S+\s/,''),e.who,e.text])}
+  offerFile('archivio-'+(arFolder==='tutte'?'completo':arFolder)+'-'+localDay()+'.csv',csv(rows));alog('Export archivio','Cartella '+arFolder);
+}
+
+/* ================= installazione ================= */
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const osName=()=>{const u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)?'ios':/Android/i.test(u)?'android':'altro'};
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;try{drawInstall()}catch(x){}});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;lsSet('condo-install-done','1');try{drawInstall()}catch(x){}});
+async function nativeInstall(){if(!deferredInstall)return location.hash='installa';deferredInstall.prompt();try{const r=await deferredInstall.userChoice;if(r.outcome==='accepted')lsSet('condo-install-done','1')}catch(e){}deferredInstall=null;drawInstall()}
+function drawInstall(){
+  const nc=document.getElementById('nativeInstallCard');if(nc)nc.classList.toggle('hidden',!deferredInstall);
+  const b=$('#installBanner');
+  const hide=isStandalone()||lsGet('condo-install-done')==='1'||ssGet('condo-install-later')==='1'||!me();
+  b.classList.toggle('hidden',hide);if(hide){b.innerHTML='';return}
+  const os=osName();
+  const myc=lsGet('condo-mycode')||'';
+  const steps=deferredInstall?'Tocca <b>Installa ora</b> e conferma.':os==='ios'?'Tocca <b>Condividi</b> (il quadrato con la freccia) in basso, poi <b>Aggiungi alla schermata Home</b> e conferma con <b>Aggiungi</b>.'+(myc?' Alla prima apertura dall\'icona inserisci il tuo codice <b>'+esc(myc)+'</b>.':'')
+    :os==='android'?'Tocca il menu <b>⋮</b> in alto a destra, poi <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>) e conferma.'
+    :'Apri questo link dal telefono e aggiungilo alla schermata Home dal menu del browser.';
+  b.innerHTML=`<div class="card" style="background:var(--grad);color:#fff;border:0;display:flex;gap:14px;align-items:flex-start"><div style="font-size:34px;line-height:1">📲</div><div style="flex:1"><b style="font-size:18px">Installa l'app sul telefono</b><p style="margin:4px 0 10px">${steps} Da quel momento la trovi come icona tra le tue app.</p>
+  <div class="bar" style="margin:0">${deferredInstall?'<button class="sm" data-native-install style="background:#fff;color:#2b59ff">Installa ora</button>':''}<button class="sm" id="instDone" style="background:${deferredInstall?'transparent;color:#fff;border:1px solid rgba(255,255,255,.5)':'#fff;color:#2b59ff'}">Fatto, l'ho installata</button><a class="att" href="#installa" style="color:#fff;border-color:rgba(255,255,255,.5)">Istruzioni dettagliate</a><button class="sm" id="instLater" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">Più tardi</button></div></div></div>`;
+  $('#instDone').addEventListener('click',()=>{lsSet('condo-install-done','1');drawInstall()});
+  $('#instLater').addEventListener('click',()=>{ssSet('condo-install-later','1');drawInstall()});
+}
+
+/* ================= inviti WhatsApp ================= */
+const waNum=v=>{let d=String(v||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);if(d.length===10&&d.startsWith('3'))d='39'+d;return d};
+let DEV={},devAt=0;
+function inviteForm(){
+  if(!isAdmin())return;
+  if(mode==='db'&&Date.now()-devAt>20000){devAt=Date.now();window.BACKEND.rpc('devices_count').then(d=>{DEV=d||{};if($('#invTxt'))inviteForm()}).catch(()=>{})}
+  const s=settings();
+  const rows=Object.entries(D.people).filter(([,p])=>p.ruolo!=='amministratore').sort((a,b)=>String(a[1].codice||a[1].interno||'').localeCompare(String(b[1].codice||b[1].interno||''),'it',{numeric:true}));
+  const code=id=>D.pdata[id]?.code||'';
+  const msg=(p,id)=>`Ciao ${(p.nome||pname(p)).split(' ')[0]}, è disponibile l'app del condominio ${s.name||'Casiraghi 600'} per avvisi, messaggi, autoletture dell'acqua e segnalazioni guasti. Questo è il tuo link personale, non inoltrarlo ad altri: ${APP_URL}#acc-${code(id)||'xxxxxxxx'}\nAprilo dal telefono: entrerai direttamente nel tuo profilo, senza password. Poi installa l'app (il telefono te lo propone, oppure "Aggiungi alla schermata Home") e la troverai come icona. Il tuo codice personale è ${code(id)||'xxxxxxxx'}`;
+  const missing=Object.entries(D.people).filter(([id,p])=>p.ruolo!=='amministratore'&&!code(id)).length;
+  if(missing){openModal(`<h2>Preparo i codici personali…</h2><p class="small mut">Genero un codice per ${missing} condomini.</p>`);ensureCodes().then(()=>inviteForm()).catch(e=>openModal(`<h2>Errore</h2><div class="alert err">${esc(e.message||'Errore')}</div><div class="actions"><button class="pri" data-close>Ok</button></div>`));return}
+  const withCell=rows.filter(([id])=>waNum(D.pdata[id]?.cell||D.pdata[id]?.tel));
+  openModal(`<h2>Invita i condomini su WhatsApp</h2><p class="small mut">Tocca <b>Invia</b> accanto a ogni nome: si apre WhatsApp con il messaggio già scritto e il link dell'app. ${withCell.length} condomini su ${rows.length} hanno un cellulare in anagrafica.</p>
+  <div class="field"><label for="invTxt">Anteprima del messaggio</label><textarea id="invTxt" rows="5" readonly>${esc(msg({nome:'Mario'},''))}</textarea></div>
+  <div class="list">${rows.map(([id,p])=>{const n=waNum(D.pdata[id]?.cell||D.pdata[id]?.tel);return `<div class="card" style="display:flex;gap:10px;align-items:center;padding:10px 12px"><div style="flex:1"><b>${esc(pname(p))}</b><br><span class="small mut">${esc(p.codice||unitLabel(p))} · codice <b>${esc(code(id))}</b>${p.invitedAt?' · invitato il '+esc(fmtTime(p.invitedAt)):''}${DEV[id]?' · 📱 app attiva su '+DEV[id]+(DEV[id]>1?' dispositivi':' dispositivo'):''}</span><br><button class="ghost sm" data-regen="${esc(id)}" style="margin-top:4px">Rigenera codice</button></div>${n?`<a class="att" data-invite="${esc(id)}" href="https://wa.me/${n}?text=${encodeURIComponent(msg(p,id))}" target="_blank" rel="noopener" style="background:#25d366;color:#fff;border:0;font-weight:700">Invia</a>`:'<span class="small mut">nessun cellulare</span>'}</div>`}).join('')}</div>
+  <p class="small mut">Il codice rende personale il link: chi lo apre entra direttamente nel proprio profilo. "Rigenera codice" annulla il vecchio link e scollega i telefoni che lo avevano usato, per esempio se è stato inoltrato per errore.</p>
+  <div class="actions"><button class="pri" data-close>Chiudi</button></div>`);
+}
+
+/* ================= promemoria letture ================= */
+const daysLeft=()=>{const s=settings();if(!s.end)return null;const [y,m,d]=s.end.split('-').map(Number);const e=new Date(y,m-1,d);const t=new Date();t.setHours(0,0,0,0);return Math.round((e-t)/864e5)};
+function myUnitMissing(){const u=me();if(!u||!(u.interno||u.codice)||!metered(u))return false;const P=settings().period;return !D.readings['r-'+safeId(unitKey(u))+'-'+P]}
+function drawReminder(){
+  const show=windowState()==='open'&&myUnitMissing();
+  $('#rdDot').classList.toggle('hidden',!show);
+  const box=$('#remindBox');if(!box)return;
+  if(!show||view!=='bacheca'){box.innerHTML='';return}
+  const dl=daysLeft();
+  box.innerHTML=`<div class="card" style="background:var(--grad);color:#fff;border:0"><b style="font-size:18px">Manca la tua autolettura dell'acqua</b><p style="margin:4px 0 10px">${dl==null?'La raccolta è aperta.':dl===0?'Oggi è l\'ultimo giorno per inviarla.':dl===1?'Hai tempo fino a domani.':'Hai ancora '+dl+' giorni, fino al '+esc(dayLabel(settings().end))+'.'}</p><a href="#letture" class="att" style="background:#fff;color:#2b59ff;border:0;font-weight:700;display:inline-flex">Invia ora</a></div>`;
+}
+async function alog(action,detail){if(!isAdmin()&&action!=='Accesso amministratore')return;try{await put('adminlog','l-'+Date.now()+'-'+uid(),{ts:new Date().toISOString(),by:meId,action,detail:String(detail||'').slice(0,500)})}catch(e){}}
+let migrating=false;
+async function migratePrivacy(){
+  if(migrating||!isAdmin())return;
+  const todo=Object.entries(D.people).filter(([,p])=>SENS.some(k=>k in p)||p.share||p.codeHash);if(!todo.length)return;
+  migrating=true;showBanner('Sposto i dati personali nell\'area riservata: '+todo.length+' schede…');
+  try{for(const [id,p] of todo){const [pub,priv]=splitSens(p);if(Object.keys(priv).length)await put('pdata',id,{...(D.pdata[id]||{}),...priv});if(pub.share){if(!D.share[id])await put('share',id,pub.share);delete pub.share}delete pub.codeHash;await put('people',id,pub)}
+    showBanner('Dati personali protetti: ora sono visibili solo all\'amministratore.');setTimeout(hideBanner,6000)}
+  catch(e){showBanner('Non sono riuscito a proteggere tutti i dati personali: riprova ricaricando la pagina.')}
+  finally{migrating=false}
+}
+let autoRemindRunning=false;
+async function autoRemind(){
+  if(autoRemindRunning||!isAdmin()||windowState()!=='open')return;
+  const s=settings();const dl=daysLeft();if(dl==null||s.autoRemind===false)return;
+  const stage=dl<=1?'1':dl<=3?'3':null;if(!stage)return;
+  const done=(s.reminded&&s.reminded[s.period])||[];if(done.includes(stage))return;
+  autoRemindRunning=true;
+  try{
+    await put('settings','app',{...s,reminded:{...(s.reminded||{}),[s.period]:[...done,stage]}});
+    const P=s.period;
+    for(const x of readUnits().filter(x=>!D.readings['r-'+safeId(x.key)+'-'+P]))for(const [pid] of x.people){if(pid===meId)continue;
+      await put('messages','m-'+Date.now()+'-'+uid(),{ch:dmId(meId,pid),from:meId,text:`Promemoria automatico: ${stage==='1'?'domani':'tra '+dl+' giorni'} si chiude la raccolta delle autoletture dell'acqua (${dayLabel(s.end)}). Inviala dalla sezione Letture con le foto dei contatori.`,att:[],ts:new Date().toISOString()})}
+  }finally{autoRemindRunning=false}
+}
+
+/* ================= conferma lettura avvisi ================= */
+const ackId=(n,p)=>safeId(n+'~'+p);
+function ackHtml(id,n){
+  if(!n.ack)return '';
+  const mine=D.acks[ackId(id,meId)];
+  let h='<div class="bar" style="margin-top:12px">';
+  if(!isStaff()||me()?.interno||me()?.codice)h+=mine?`<span class="tag ok">Hai confermato la lettura il ${esc(fmtTime(mine.ts))}</span>`:`<button class="pri sm" data-ack="${esc(id)}">Confermo di aver letto</button>`;
+  if(isStaff()){const tot=Object.values(D.people).filter(p=>p.ruolo!=='amministratore').length;const n2=Object.values(D.acks).filter(a=>a.notice===id).length;h+=`<button class="ghost sm" data-acklist="${esc(id)}">Letto da ${n2} su ${tot}</button>`}
+  return h+'</div>';
+}
+function ackList(id){
+  const ps=Object.entries(D.people).filter(([,p])=>p.ruolo!=='amministratore');
+  const yes=ps.filter(([pid])=>D.acks[ackId(id,pid)]),no=ps.filter(([pid])=>!D.acks[ackId(id,pid)]);
+  openModal(`<h2>Conferme di lettura</h2><p class="small mut">${esc(D.notices[id]?.title)}</p><h3>Non ancora letto (${no.length})</h3><p class="small">${no.map(([,p])=>esc(pname(p))+' <span class="mut">'+esc(p.codice||p.interno||'')+'</span>').join('<br>')||'Nessuno'}</p><h3>Letto (${yes.length})</h3><p class="small">${yes.map(([pid,p])=>esc(pname(p))+' <span class="mut">'+esc(fmtTime(D.acks[ackId(id,pid)].ts))+'</span>').join('<br>')||'Nessuno'}</p><div class="actions"><button class="pri" data-close>Chiudi</button></div>`);
+}
+
+/* ================= guasti ================= */
+const TK={aperta:['Aperta','err'],lavorazione:['In lavorazione','warn'],risolta:['Risolta','ok']};
+let tkFilter='attive';
+function drawTickets(){
+  const open=Object.values(D.tickets).filter(t=>t.status!=='risolta').length;
+  const dot=$('#tkDot');dot.textContent=open;dot.classList.toggle('hidden',!open||!isStaff());
+  if(view!=='guasti')return;
+  $('#tkFilter').innerHTML=[['attive','Da risolvere'],['mie','Le mie'],['risolta','Risolte'],['tutte','Tutte']].map(([k,v])=>`<button class="sm ${tkFilter===k?'on':''}" data-tkf="${k}">${v}</button>`).join('');
+  const list=Object.entries(D.tickets).filter(([,t])=>tkFilter==='tutte'||(tkFilter==='attive'?t.status!=='risolta':tkFilter==='mie'?t.by===meId:t.status==='risolta')).sort((a,b)=>String(b[1].ts).localeCompare(String(a[1].ts)));
+  $('#tickets').innerHTML=list.length?list.map(([id,t])=>`<article class="card"><div class="meta"><span class="tag ${TK[t.status]?.[1]||''}">${esc(TK[t.status]?.[0]||t.status)}</span> · ${esc(t.place||'')} · ${esc(fmtTime(t.ts))} · ${esc(pname(D.people[t.by]))}</div>
+    <h2 style="margin:6px 0">${esc(t.title)}</h2><div style="white-space:pre-wrap">${esc(t.desc||'')}</div>${attHtml(t.att)}
+    ${(t.log||[]).length?`<div style="margin-top:10px;border-left:3px solid var(--line);padding-left:10px">${t.log.map(l=>`<div class="small"><b>${esc(fmtTime(l.ts))}</b> · ${esc(pname(D.people[l.by]))}${l.status?' · <span class="tag '+(TK[l.status]?.[1]||'')+'">'+esc(TK[l.status]?.[0]||'')+'</span>':''}<br>${esc(l.text||'')}</div>`).join('')}</div>`:''}
+    ${isStaff()?`<div class="actions"><button class="ghost sm" data-tkupd="${esc(id)}">Aggiorna stato</button></div>`:''}</article>`).join(''):'<div class="empty">Nessuna segnalazione.</div>';
+}
+const PLACES=['Ascensore','Scale e pianerottoli','Ingresso e portone','Luci comuni','Cortile e aree esterne','Box e cantine','Tetto e facciata','Impianto idrico','Riscaldamento','Altro'];
+function ticketForm(){
+  openModal(`<h2>Nuova segnalazione</h2><form id="tf"><div class="field"><label for="tTitle">Cosa non funziona?</label><input id="tTitle" required maxlength="120" placeholder="es. Luce del 3° piano spenta"></div>
+  <div class="field"><label for="tPlace">Dove</label><select id="tPlace">${PLACES.map(p=>`<option>${p}</option>`).join('')}</select></div>
+  <div class="field"><label for="tDesc">Descrizione</label><textarea id="tDesc" rows="3"></textarea></div>
+  <div class="field"><label for="tFile">Foto</label><input type="file" id="tFile" accept="image/*" multiple></div><div id="tErr"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Invia segnalazione</button></div></form>`);
+  $('#tf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    try{const att=[];for(const f of $('#tFile').files)att.push(await storeFile(f));
+      await put('tickets','t-'+uid(),{title:$('#tTitle').value.trim(),place:$('#tPlace').value,desc:$('#tDesc').value.trim(),att,by:meId,ts:new Date().toISOString(),status:'aperta',log:[]});closeModal()}
+    catch(err){$('#tErr').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
+}
+function ticketUpdate(id){
+  const t=D.tickets[id];if(!t)return;
+  openModal(`<h2>Aggiorna segnalazione</h2><p class="small mut">${esc(t.title)}</p><form id="tu"><div class="field"><label for="tuS">Stato</label><select id="tuS">${Object.entries(TK).map(([k,v])=>`<option value="${k}" ${t.status===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+  <div class="field"><label for="tuT">Nota per chi ha segnalato</label><textarea id="tuT" rows="2" placeholder="es. Intervento del tecnico previsto giovedì"></textarea></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#tu').addEventListener('submit',async e=>{e.preventDefault();const st=$('#tuS').value,tx=$('#tuT').value.trim();
+    await put('tickets',id,{...t,status:st,log:[...(t.log||[]),{ts:new Date().toISOString(),by:meId,status:st!==t.status?st:'',text:tx}]});
+    if(t.by&&t.by!==meId)await put('messages','m-'+Date.now()+'-'+uid(),{ch:dmId(meId,t.by),from:meId,text:`Aggiornamento sulla tua segnalazione "${t.title}": ${TK[st][0]}.${tx?' '+tx:''}`,att:[],ts:new Date().toISOString()});
+    closeModal()});
+}
+
+/* ================= altro ================= */
+function drawTiles(){
+  if(view!=='altro')return;
+  const T=[['profilo','👤','Il mio profilo','Privacy dei tuoi recapiti'],['numeri','☎','Numeri utili e fornitori','Chiama o segnala via email'],['documenti','📁','Documenti','Regolamento, verbali, bilanci'],['prenotazioni','📅','Spazi comuni','Prenota sala e spazi'],['anagrafica','👥','Anagrafica',isStaff()?'Condomini e recapiti':'Elenco condomini'],['privacy','🔒','Privacy','Informativa e consenso']];
+  if(isAdmin())T.push(['archivio','🗄','Archivio','Tutti i dati con data e ora'],['impostazioni','⚙','Impostazioni','Nome, indirizzo, email']);
+  $('#tiles').innerHTML=T.map(([h,i,t,d])=>(h==='impostazioni'?`<a class="tile" href="#" data-settings="1">`:h==='profilo'?`<a class="tile" href="#" data-profile="1">`:`<a class="tile" href="#${h}">`)+`<i>${i}</i><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join('');
+}
+
+/* ================= documenti ================= */
+const DCATS=['Regolamento','Verbali assemblea','Bilanci e rendiconti','Assicurazione','Contratti e manutenzioni','Comunicazioni','Altro'];
+function drawDocs(){
+  if(view!=='documenti')return;
+  const q=$('#dSearch').value.toLowerCase().trim();
+  const list=Object.entries(D.docs).filter(([,d])=>!d.deletedAt).filter(([,d])=>!q||(d.title+' '+d.cat+' '+d.year).toLowerCase().includes(q)).sort((a,b)=>String(b[1].year).localeCompare(String(a[1].year))||String(b[1].ts).localeCompare(String(a[1].ts)));
+  const years=[...new Set(list.map(([,d])=>d.year))];
+  $('#docs').innerHTML=list.length?years.map(y=>`<h2>${esc(y)}</h2>`+list.filter(([,d])=>d.year===y).map(([id,d])=>`<div class="card" style="display:flex;gap:12px;align-items:center"><div style="flex:1"><div class="meta"><span class="tag">${esc(d.cat)}</span> · ${esc(fmtTime(d.ts))}</div><b>${esc(d.title)}</b>${attHtml(d.att)}</div>${isStaff()?`<button class="ghost sm" data-deldoc="${esc(id)}">Elimina</button>`:''}</div>`).join('')).join(''):'<div class="empty">Nessun documento ancora caricato.</div>';
+}
+function docForm(){
+  openModal(`<h2>Carica documento</h2><form id="df"><div class="field"><label for="dTitle">Titolo</label><input id="dTitle" required placeholder="es. Verbale assemblea ordinaria"></div>
+  <div class="row"><div class="field"><label for="dCat">Categoria</label><select id="dCat">${DCATS.map(c=>`<option>${c}</option>`).join('')}</select></div><div class="field"><label for="dYear">Anno</label><input id="dYear" inputmode="numeric" value="${new Date().getFullYear()}" required></div></div>
+  <div class="field"><label for="dFile">File (PDF, foto)</label><input type="file" id="dFile" required multiple></div><div id="dErr"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Carica</button></div></form>`);
+  $('#df').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;b.textContent='Caricamento…';
+    try{const att=[];for(const f of $('#dFile').files)att.push(await storeFile(f));
+      await put('docs','d-'+uid(),{title:$('#dTitle').value.trim(),cat:$('#dCat').value,year:$('#dYear').value.trim(),att,by:meId,ts:new Date().toISOString()});closeModal()}
+    catch(err){$('#dErr').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false;b.textContent='Carica'}});
+}
+
+/* ================= prenotazioni ================= */
+let bkSpace='',bkDate='';
+function drawBooking(){
+  if(view!=='prenotazioni')return;
+  const sp=Object.entries(D.spaces);
+  if(!sp.length){$('#booking').innerHTML=`<div class="empty">Nessuno spazio comune configurato.${isStaff()?' Tocca "Aggiungi spazio" per crearne uno, per esempio la sala riunioni.':''}</div>`;return}
+  if(!D.spaces[bkSpace])bkSpace=sp[0][0];
+  if(!bkDate)bkDate=localDay();
+  const S=D.spaces[bkSpace];
+  const mine=Object.entries(D.bookings).filter(([,b])=>b.by===meId&&b.date>=localDay()).sort((a,b)=>(a[1].date+a[1].slot).localeCompare(b[1].date+b[1].slot));
+  $('#booking').innerHTML=`<div class="chans" style="margin-bottom:12px">${sp.map(([id,x])=>`<button class="sm ${id===bkSpace?'on':''}" data-space="${esc(id)}">${esc(x.name)}</button>`).join('')}</div>
+  ${S.note?`<p class="small mut">${esc(S.note)}</p>`:''}
+  <div class="field" style="max-width:260px"><label for="bkDate">Giorno</label><input type="date" id="bkDate" value="${esc(bkDate)}" min="${localDay()}"></div>
+  <div class="slots">${(S.slots||[]).map(sl=>{const b=D.bookings[safeId(bkSpace+'~'+bkDate+'~'+sl)];const m=b&&b.by===meId;
+    return `<button class="slot ${!b?'free':m?'mine':'busy'}" data-slot="${esc(sl)}" ${b&&!m&&!isStaff()?'disabled':''}><b>${esc(sl)}</b><br><span class="small">${!b?'Libero':m?'Prenotato da te · tocca per annullare':'Occupato'+(isStaff()?' · '+esc(pname(D.people[b.by])):'')}</span></button>`}).join('')}</div>
+  ${isStaff()?`<div class="bar" style="margin-top:12px"><button class="ghost sm" data-delspace="${esc(bkSpace)}">Elimina questo spazio</button></div>`:''}
+  ${mine.length?`<h2>Le tue prenotazioni</h2>${mine.map(([,b])=>`<div class="card small"><b>${esc(D.spaces[b.space]?.name||'')}</b> · ${esc(dayLabel(b.date))} · ${esc(b.slot)}</div>`).join('')}`:''}`;
+  $('#bkDate').addEventListener('change',e=>{bkDate=e.target.value||localDay();drawBooking()});
+}
+async function toggleSlot(sl){
+  const id=safeId(bkSpace+'~'+bkDate+'~'+sl);const b=D.bookings[id];
+  if(b){if(b.by===meId||isStaff()){openModal(`<h2>Annullare la prenotazione?</h2><p>${esc(D.spaces[bkSpace].name)} · ${esc(dayLabel(bkDate))} · ${esc(sl)}${b.by!==meId?' · '+esc(pname(D.people[b.by])):''}</p><div class="actions"><button class="ghost" data-close>No</button><button class="pri" id="bkDel">Annulla prenotazione</button></div>`);$('#bkDel').addEventListener('click',async()=>{await del('bookings',id);closeModal()})}return}
+  if(mode==='db'){const snap=await db.doc('bookings/'+id).get();if(snap.exists)return openModal('<h2>Già prenotato</h2><p>Qualcuno ha appena prenotato questa fascia.</p><div class="actions"><button class="pri" data-close>Ok</button></div>')}
+  await put('bookings',id,{space:bkSpace,date:bkDate,slot:sl,by:meId,ts:new Date().toISOString()});
+}
+function spaceForm(){
+  openModal(`<h2>Nuovo spazio comune</h2><form id="spf"><div class="field"><label for="spN">Nome</label><input id="spN" required placeholder="es. Sala riunioni"></div>
+  <div class="field"><label for="spS">Fasce orarie (separate da virgola)</label><input id="spS" value="9-13, 14-18, 18-22"></div>
+  <div class="field"><label for="spNote">Regole d'uso</label><textarea id="spNote" rows="2" placeholder="es. Lasciare la sala in ordine, chiavi in portineria"></textarea></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#spf').addEventListener('submit',async e=>{e.preventDefault();const id='s-'+uid();await put('spaces',id,{name:$('#spN').value.trim(),slots:$('#spS').value.split(',').map(x=>x.trim()).filter(Boolean),note:$('#spNote').value.trim()});bkSpace=id;closeModal()});
+}
+
+/* ================= numeri utili ================= */
+const CCATS=['Amministratore','Ascensore','Idraulico','Elettricista','Pulizie','Portineria','Giardiniere','Caldaia e riscaldamento','Fornitore acqua','Fornitore gas','Fornitore luce','Spurghi','Fabbro','Antincendio','Altro'];
+const adminMail=()=>{const s=settings();return s.adminEmail||s.email||DEFAULT_EMAIL};
+function drawContacts(){
+  if(view!=='numeri')return;
+  const list=Object.entries(D.contacts).filter(([,c])=>!c.deletedAt).sort((a,b)=>(a[1].order||0)-(b[1].order||0)||String(a[1].cat||'').localeCompare(String(b[1].cat||''),'it')||String(a[1].name).localeCompare(String(b[1].name)));
+  const emerg=`<div class="card" style="background:linear-gradient(135deg,#ff8a5c,#ff3d7f);color:#fff;border:0"><b>Emergenze</b><div class="small" style="margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px">${[['Numero unico emergenze','112'],['Vigili del fuoco','115'],['Guardia medica','116117']].map(([n,t])=>`<span>${esc(n)}: <a href="tel:${t}" style="color:#fff;font-weight:700">${t}</a></span>`).join('')}</div></div>`;
+  const intro=`<p class="small mut">Tocca <b>Segnala</b> per scrivere subito al fornitore: l'email parte con l'amministratore (${esc(adminMail())}) in copia e la segnalazione resta registrata in Guasti.</p>`;
+  const cats=[...new Set(list.map(([,c])=>c.cat||'Altro'))];
+  $('#contacts').innerHTML=emerg+intro+(list.length?cats.map(cat=>`<h2 style="font-size:16px;margin:16px 0 8px">${esc(cat)}</h2>`+list.filter(([,c])=>(c.cat||'Altro')===cat).map(([id,c])=>`<div class="card"><div style="display:flex;gap:12px;align-items:center"><span class="av">${esc(initials({nominativo:c.name}))}</span><div style="flex:1"><b>${esc(c.name)}</b>${c.h24?' <span class="tag pink">24 ore</span>':''}<br><span class="small mut">${esc(c.role||'')}</span></div></div>
+    <div class="small" style="margin-top:8px;display:grid;gap:2px">${c.phone?`<span>Tel. <a href="tel:${esc(c.phone.replace(/\s/g,''))}">${esc(c.phone)}</a></span>`:''}${c.phone2?`<span>Pronto intervento <a href="tel:${esc(c.phone2.replace(/\s/g,''))}">${esc(c.phone2)}</a></span>`:''}${c.email?`<span>Email ${esc(c.email)}</span>`:''}${c.note?`<span class="mut">${esc(c.note)}</span>`:''}</div>
+    <div class="bar" style="margin:10px 0 0">${c.email?`<button class="pri sm" data-report="${esc(id)}">Segnala</button>`:''}${c.phone?`<a class="att" href="tel:${esc(c.phone.replace(/\s/g,''))}">Chiama</a>`:''}${isStaff()?`<button class="ghost sm" data-editcontact="${esc(id)}">Modifica</button><button class="ghost sm" data-delcontact="${esc(id)}">Elimina</button>`:''}</div></div>`).join('')).join(''):`<div class="empty">Nessun fornitore inserito.${isStaff()?' Tocca "Aggiungi numero" per inserire amministratore, ascensorista, idraulico, elettricista, impresa di pulizie.':''}</div>`);
+}
+function contactForm(id){
+  const c=id?D.contacts[id]:{};
+  openModal(`<h2>${id?'Modifica':'Nuovo'} numero utile</h2><form id="cf"><div class="field"><label for="cN">Nome o ditta</label><input id="cN" required value="${esc(c.name||'')}"></div>
+  <div class="row"><div class="field"><label for="cC">Categoria</label><select id="cC">${CCATS.map(x=>`<option ${c.cat===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label for="cR">Servizio</label><input id="cR" value="${esc(c.role||'')}" placeholder="es. Manutenzione ascensori"></div></div>
+  <div class="row"><div class="field"><label for="cP">Telefono</label><input id="cP" inputmode="tel" value="${esc(c.phone||'')}"></div><div class="field"><label for="cP2">Pronto intervento</label><input id="cP2" inputmode="tel" value="${esc(c.phone2||'')}"></div></div>
+  <div class="field"><label for="cE">Email per le segnalazioni</label><input id="cE" type="email" value="${esc(c.email||'')}"></div>
+  <div class="field"><label for="cNo">Note</label><input id="cNo" value="${esc(c.note||'')}" placeholder="es. Codice impianto, orari, numero contratto"></div>
+  <label class="check"><input type="checkbox" id="cH" ${c.h24?'checked':''}> Reperibile 24 ore</label>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#cf').addEventListener('submit',async e=>{e.preventDefault();await put('contacts',id||'c-'+uid(),{name:$('#cN').value.trim(),cat:$('#cC').value,role:$('#cR').value.trim(),phone:$('#cP').value.trim(),phone2:$('#cP2').value.trim(),email:$('#cE').value.trim(),note:$('#cNo').value.trim(),h24:$('#cH').checked,order:c.order??Object.keys(D.contacts).length});closeModal()});
+}
+function reportForm(id){
+  const c=D.contacts[id];if(!c)return;const u=me();
+  openModal(`<h2>Segnala a ${esc(c.name)}</h2><form id="rpf">
+  <div class="field"><label for="rpT">Oggetto</label><input id="rpT" required placeholder="es. Ascensore fermo al 4° piano"></div>
+  <div class="field"><label for="rpP">Dove</label><select id="rpP">${PLACES.map(p=>`<option>${p}</option>`).join('')}</select></div>
+  <div class="field"><label for="rpD">Descrizione</label><textarea id="rpD" rows="4" placeholder="Cosa succede, da quando, se è urgente"></textarea></div>
+  <label class="check"><input type="checkbox" id="rpU"> Urgente</label>
+  <div class="field" style="margin-top:10px"><label for="rpF">Foto (restano nella segnalazione in Guasti)</label><input type="file" id="rpF" accept="image/*" multiple></div>
+  <p class="small mut">A: ${esc(c.email)} · Copia: ${esc(adminMail())}</p><div id="rpE"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Prepara email</button></div></form>`);
+  $('#rpf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    const s=settings();const urg=$('#rpU').checked;const title=$('#rpT').value.trim();const place=$('#rpP').value;const desc=$('#rpD').value.trim();
+    try{const att=[];for(const f of $('#rpF').files)att.push(await storeFile(f));
+      const tid='t-'+uid();
+      await put('tickets',tid,{title,place,desc,att,by:meId,ts:new Date().toISOString(),status:'aperta',supplier:id,log:[{ts:new Date().toISOString(),by:meId,status:'',text:'Segnalazione inviata via email a '+c.name+' ('+c.email+'), amministratore in copia.'}]});
+      const subj=(urg?'URGENTE - ':'')+'Segnalazione '+(s.name||'Casiraghi 600')+': '+title;
+      const body=`Buongiorno,\n\nsegnalo quanto segue presso ${/^condominio/i.test(s.name||'')?'il ':'il condominio '}${s.name||'Casiraghi 600'}, ${s.address||DEFAULT_ADDRESS}.\n\nProblema: ${title}\nLuogo: ${place}${urg?'\nPriorità: URGENTE':''}\n${desc?'\nDettagli: '+desc+'\n':''}\nSegnalato da: ${pname(u)}${u?.codice?' (unità '+u.codice+')':''}${(shareOf(meId).cell||D.pdata[meId]?.cell)?', cell. '+(shareOf(meId).cell||D.pdata[meId]?.cell):''}\n\nGrazie,\n${pname(u)}`;
+      const enc=x=>encodeURIComponent(x);
+      const mail='mailto:'+enc(c.email).replace('%40','@')+'?cc='+enc(adminMail()).replace('%40','@')+'&subject='+enc(subj)+'&body='+enc(body);
+      openModal(`<h2>Segnalazione registrata</h2><p>Ora invia l'email: si apre già compilata, con l'amministratore in copia.</p>
+      <div class="bar"><a class="att" href="${esc(mail)}" target="_blank" rel="noopener" style="background:var(--pink);color:#fff;border:0;font-weight:700;padding:10px 18px">✉ Apri email</a></div>
+      <p class="small mut">Se l'email non si apre, copia il testo e invialo a <b>${esc(c.email)}</b> con copia a <b>${esc(adminMail())}</b>.</p>
+      <textarea id="rpTxt" rows="7" readonly>${esc('Oggetto: '+subj+'\n\n'+body)}</textarea>
+      <div class="actions"><button class="ghost" id="rpCopy">Copia testo</button><button class="pri" data-close>Fatto</button></div>`);
+      $('#rpCopy').addEventListener('click',async ev=>{try{await navigator.clipboard.writeText($('#rpTxt').value);ev.target.textContent='Copiato'}catch(er){$('#rpTxt').select()}});
+    }catch(err){$('#rpE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
+}
+function settingsForm(){
+  const s=settings();
+  openModal(`<h2>Impostazioni condominio</h2><form id="stf"><div class="field"><label for="stN">Nome</label><input id="stN" value="${esc(s.name||'Casiraghi 600')}"></div>
+  <div class="field"><label for="stA">Indirizzo completo</label><input id="stA" value="${esc(s.address||DEFAULT_ADDRESS)}"></div>
+  <div class="field"><label for="stM">Email dell'amministratore (in copia alle segnalazioni)</label><input id="stM" type="email" value="${esc(adminMail())}"></div>
+  <div class="field"><label for="stE">Email di raccolta del file letture</label><input id="stE" type="email" value="${esc(s.email||DEFAULT_EMAIL)}"></div>
+  <p class="small mut">Versione app ${APP_VERSION}</p><div class="bar"><button type="button" class="ghost sm" id="chgPin">Cambia password amministratore</button><button type="button" class="ghost sm" id="lockBtn">Esci da questo dispositivo</button></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#stf').addEventListener('submit',async e=>{e.preventDefault();await put('settings','app',{...settings(),name:$('#stN').value.trim()||'Casiraghi 600',address:$('#stA').value.trim(),adminEmail:$('#stM').value.trim(),email:$('#stE').value.trim()||DEFAULT_EMAIL});closeModal()});
+}
+
+/* ================= privacy ================= */
+function privacyHtml(){const s=settings();return `<p><b>Informativa sul trattamento dei dati personali</b> (art. 13 Regolamento UE 2016/679)</p>
+<p><b>Titolare del trattamento:</b> Condominio ${esc(s.name||'Casiraghi 600')}, in persona dell'amministratore pro tempore${s.email?' (contatto: '+esc(s.email)+')':''}.</p>
+<p><b>Dati trattati:</b> nome e cognome, unità immobiliare, piano, recapiti (telefono, email, PEC), letture dei contatori dell'acqua con relative foto, messaggi, segnalazioni e documenti caricati nell'app.</p>
+<p><b>Finalità:</b> gestione del condominio, comunicazioni di servizio, ripartizione dei consumi idrici, gestione di guasti e spazi comuni. Base giuridica: esecuzione degli obblighi condominiali e legittimo interesse del condominio.</p>
+<p><b>Chi vede i dati:</b> telefono, email, PEC, codice fiscale, quote e millesimi sono conservati in un'area riservata visibile solo all'amministratore. Consiglieri e condomini vedono nome e unità e, solo se l'interessato lo autorizza da "Il mio profilo", il recapito che ha scelto di condividere. Valori e foto delle letture sono visibili solo all'interessato e all'amministratore. I messaggi privati sono destinati solo a mittente e destinatario.</p>
+<p><b>Conservazione:</b> per la durata del rapporto condominiale e per i termini di legge per la documentazione contabile.</p>
+<p><b>Diritti:</b> accesso, rettifica, cancellazione, limitazione e opposizione, scrivendo all'amministratore; reclamo al Garante per la protezione dei dati personali.</p>
+<p class="small mut">Testo di esempio da far verificare all'amministratore prima dell'uso reale.</p>`}
+function drawPrivacy(){
+  if(view!=='privacy')return;
+  $('#privacyText').innerHTML=privacyHtml();
+  const u=me();
+  let h=u?(u.consentAt?`<div class="alert ok">Hai preso visione dell'informativa il ${esc(fmtTime(u.consentAt))}.</div>`:'<div class="bar"><button class="pri" id="consentNow">Ho letto e accetto</button></div>'):'';
+  if(isStaff()){const ps=Object.values(D.people).filter(p=>p.ruolo!=='amministratore');const ok=ps.filter(p=>p.consentAt).length;h+=`<h2>Consensi raccolti</h2><p>${ok} condomini su ${ps.length} hanno preso visione dell'informativa.</p>`}
+  $('#privacyMine').innerHTML=h;
+}
+function consentForm(){
+  if(consentAsked===meId)return;consentAsked=meId;
+  openModal(`<h2>Benvenuto, ${esc((me().nome||pname(me())).split(' ')[0])}</h2><div style="max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:14px">${privacyHtml()}</div>
+  <label class="check" style="margin-top:12px"><input type="checkbox" id="cOk"> Ho letto l'informativa sulla privacy</label>
+  <div class="actions"><button class="ghost" data-close>Più tardi</button><button class="pri" id="cGo" disabled>Continua</button></div>`);
+  $('#cOk').addEventListener('change',e=>{$('#cGo').disabled=!e.target.checked});
+  $('#cGo').addEventListener('click',giveConsent);
+}
+async function giveConsent(){const u=me();if(!u)return;await put('people',meId,{...u,consentAt:new Date().toISOString()});closeModal()}
+
+/* ================= esportazione ================= */
+function csv(rows){return '﻿'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
+const n2=v=>v==null?'':String(v).replace('.',',');
+async function offerFile(filename,data){
+  if(downloads){try{await downloads.save({filename,data});return}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message)))return}}
+  openModal(`<h2>${esc(filename)}</h2><p class="small mut">Copia il testo e incollalo in un file .csv oppure direttamente in Excel.</p><textarea id="cpT" rows="10" readonly>${esc(data.replace(/^﻿/,''))}</textarea><div class="actions"><button class="ghost" data-close>Chiudi</button><button class="pri" id="cpB">Copia</button></div>`);
+  $('#cpB').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#cpT').value);e.target.textContent='Copiato'}catch(err){$('#cpT').select();e.target.textContent='Seleziona e copia'}});
+}
+function sendFileForm(){
+  const s=settings();const P=s.period;const to=s.email||DEFAULT_EMAIL;
+  const subj=`Autoletture acqua ${s.name||'Casiraghi 600'} - ${perLabel(P)}`;
+  const sent=readUnits().filter(x=>D.readings['r-'+safeId(x.key)+'-'+P]).length;
+  const body=`In allegato il file delle autoletture dell'acqua di ${perLabel(P)}.\nLetture ricevute: ${sent} su ${readUnits().length}.\nPeriodo di raccolta: ${dayLabel(s.start)||'-'} - ${dayLabel(s.end)||'-'}.`;
+  const mail='mailto:'+encodeURIComponent(to).replace('%40','@')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+  openModal(`<h2>Invia il file delle letture</h2>
+  <p><b>1.</b> Scarica il file CSV delle letture.</p><div class="bar"><button class="sea" id="sfDl">Scarica autoletture-${esc(P)}.csv</button></div>
+  <p><b>2.</b> Apri l'email già compilata e allega il file scaricato.</p><div class="bar"><a class="att" href="${esc(mail)}" target="_blank" rel="noopener" style="font-weight:600">✉ Apri email a ${esc(to)}</a></div>
+  <p class="small mut">Se l'email non si apre, scrivi a <b>${esc(to)}</b> con oggetto: ${esc(subj)}</p>
+  <div class="actions"><button class="ghost" data-close>Chiudi</button><button class="pri" id="sfDone">Segna come inviato</button></div>`);
+  $('#sfDl').addEventListener('click',exportReadings);
+  $('#sfDone').addEventListener('click',async()=>{await put('settings','app',{...settings(),sentAt:new Date().toISOString(),sentFor:P});alog('Invio file letture','File letture '+perLabel(P)+' segnato come inviato a '+to);closeModal()});
+}
+function exportReadings(){
+  const P=settings().period;
+  const rows=[['Periodo','Scala','Piano','Interno','Codice unità','Condomini','Fredda precedente','Fredda attuale','Consumo fredda m3','Calda precedente','Calda attuale','Consumo calda m3','Matricola fredda','Matricola calda','Data invio','Inviata da','Anomalie','Nota','Foto fredda','Foto calda']];
+  for(const x of readUnits()){const r=D.readings['r-'+safeId(x.key)+'-'+P];const {prev}=prevOf(x.key,P);const pc=prev?num(prev.cold):null,ph=prev?num(prev.hot):null,c=r?num(r.cold):null,h=r?num(r.hot):null;
+    const link=u=>{u=safeUrl(u);return u.startsWith('/_blob/')?location.origin+u:(u.startsWith('https://')?u:(u?'(foto nell\'app)':''))};
+    rows.push([perLabel(P),x.scala,x.piano,x.interno,x.key,x.people.map(([,p])=>pname(p)).join(', '),n2(pc),n2(c),c!=null&&pc!=null?n2(+(c-pc).toFixed(3)):'',n2(ph),n2(h),h!=null&&ph!=null?n2(+(h-ph).toFixed(3)):'',r?r.coldMat||'':'',r?r.hotMat||'':'',r?new Date(r.ts).toLocaleString('it-IT'):'NON INVIATA',r?pname(D.people[r.by]):'',r?(r.flags||[]).join(' | '):'',r?r.note:'',r?link(r.coldPhoto):'',r?link(r.hotPhoto):''])}
+  offerFile('autoletture-'+P+'.csv',csv(rows));
+}
+function exportPeople(){
+  const rows=[['Codice','Scala','Piano','Interno','Cognome','Nome','Titolo','Ruolo app','Telefono','Cellulare','Email','PEC','Millesimi']];
+  if(!isAdmin())return;
+  for(const [id,p] of Object.entries(D.people)){const c=D.pdata[id]||{};rows.push([p.codice,p.scala,p.piano,p.interno,p.cognome,p.nome||p.nominativo,p.titolo,ROLES[p.ruolo]||'',c.tel,c.cell,c.email,c.pec,c.mill])}
+  offerFile('anagrafica.csv',csv(rows));
+}
+
+/* ================= anagrafica ================= */
+function drawPeople(){
+  if(view!=='anagrafica')return;
+  const q=$('#pSearch').value.toLowerCase().trim();
+  const us=units();const admins=Object.entries(D.people).filter(([,p])=>p.ruolo==='amministratore'&&!p.interno&&!p.codice);
+  const match=(id,p)=>{if(!q)return true;const c=contactOf(id);return [pname(p),p.scala,p.interno,p.codice,p.piano,p.titolo,c.email,c.cell,c.tel,c.pec].join(' ').toLowerCase().includes(q)};
+  const tel=v=>`<a href="tel:${esc(String(v).replace(/\s/g,''))}">${esc(v)}</a>`;
+  const card=(id,p)=>{const c=contactOf(id);const sh=shareOf(id);
+    const rows=[c.tel&&'Tel. '+tel(c.tel),c.cell&&'Cell. '+tel(c.cell),c.email&&'Email '+esc(c.email),c.pec&&'PEC '+esc(c.pec),c.mill&&'Millesimi '+esc(c.mill)].filter(Boolean);
+    return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(initials(p))}</span><div style="flex:1"><b>${esc(pname(p))}</b> ${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo])}</span>`:''}<br><span class="small mut">${esc([p.titolo,unitLabel(p)].filter(Boolean).join(' · ')||'Amministrazione')}</span></div>${id!==meId?`<button class="ghost sm" data-dm="${esc(id)}">Scrivi</button>`:''}</div>
+    ${rows.length?`<div class="small" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px">${rows.map(r=>`<span>${r}</span>`).join('')}</div>`:(id===meId||p.ruolo==='amministratore'?'':'<div class="small mut" style="margin-top:6px">🔒 Recapiti riservati</div>')}
+    ${isAdmin()?`<div class="small mut" style="margin-top:6px">Condivisione scelta dal condomino: ${esc(VIS[sh.vis||'nessuno'])}${p.consentAt?' · informativa letta il '+esc(fmtTime(p.consentAt)):' · informativa non ancora letta'}</div>`:''}
+    ${isAdmin()&&id!==meId?`<div class="row" style="margin-top:8px;align-items:center"><select data-role="${esc(id)}" aria-label="Ruolo" style="max-width:220px">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${(p.ruolo||'condomino')===k?'selected':''}>${v}</option>`).join('')}</select><span></span></div>`:''}</div>`};
+  let html=admins.filter(([id,p])=>match(id,p)).map(([id,p])=>card(id,p)).join('');
+  for(const x of us){const ps=x.people.filter(([id,p])=>match(id,p));if(!ps.length)continue;html+=`<h2 style="font-size:16px;margin:16px 0 8px">${x.scala?'Scala '+esc(x.scala)+' · ':''}${x.interno?'Interno '+esc(x.interno):'Unità '+esc(x.key)}${x.piano!==''&&x.piano!=null?' · Piano '+esc(x.piano):''}</h2>`+ps.map(([id,p])=>card(id,p)).join('')}
+  const note=isAdmin()?'<p class="small mut">Vedi tutti i dati perché sei l\'amministratore. Gli altri vedono solo i recapiti che ogni condomino ha scelto di condividere in "Il mio profilo".</p>':'<p class="small mut">🔒 I dati personali sono riservati: vedi solo i recapiti che i condomini hanno autorizzato a condividere.</p>';
+  $('#people').innerHTML=note+(html||'<div class="empty">Nessun risultato.</div>');
+}
+function profileForm(){
+  const u=me();if(!u)return loginScreen();const sh=shareOf(meId);
+  openModal(`<h2>Il mio profilo</h2><p><b>${esc(pname(u))}</b><br><span class="small mut">${esc([u.titolo,unitLabel(u)].filter(Boolean).join(' · '))}</span></p>
+  <form id="mpf"><p class="small">I tuoi dati personali (telefono, email, PEC, codice fiscale, quote) sono visibili solo all'amministratore. Se vuoi, puoi autorizzare altri a vedere un recapito per contattarti.</p>
+  <div class="row"><div class="field"><label for="mpC">Cellulare da condividere</label><input id="mpC" inputmode="tel" value="${esc(sh.cell||'')}"></div><div class="field"><label for="mpE">Email da condividere</label><input id="mpE" type="email" value="${esc(sh.email||'')}"></div></div>
+  <div class="field"><label for="mpV">Chi può vederli</label><select id="mpV">${Object.entries(VIS).map(([k,v])=>`<option value="${k}" ${(sh.vis||'nessuno')===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <p class="small mut">Puoi cambiare o revocare l'autorizzazione quando vuoi.</p>
+  <div class="actions"><button type="button" class="ghost" id="logoutMe">Esci da questo telefono</button><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#logoutMe').addEventListener('click',logoutConfirm);
+  $('#mpf').addEventListener('submit',async e=>{e.preventDefault();const vis=$('#mpV').value;const share={cell:$('#mpC').value.trim(),email:$('#mpE').value.trim(),vis,ts:new Date().toISOString()};
+    await put('share',meId,share);closeModal()});
+}
+
+/* ================= importazione ================= */
+const FIELDS={codice:'Codice unità',scala:'Scala',piano:'Piano',interno:'Interno',cognome:'Cognome',nome:'Nome',nominativo:'Nominativo completo',titolo:'Titolo (proprietario/inquilino)',ruolo:'Carica / ruolo',tel:'Telefono fisso',cell:'Cellulare',email:'Email',pec:'PEC',mill:'Millesimi',dest:'Destinazione d\'uso',cat:'Categoria catastale'};
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function guess(h){const n=norm(h);
+  if(!n)return '';
+  if(n.includes('pec')||n.includes('certificata'))return 'pec';
+  if(n.includes('mail'))return 'email';
+  if(n.startsWith('cel')||n.includes('cellulare')||n.includes('mobile'))return 'cell';
+  if(n.startsWith('tel')||n.includes('fisso')||n.includes('telefono'))return 'tel';
+  if(n.includes('cognome'))return 'cognome';
+  if(n==='nome'||n==='nomi'||n==='firstname')return 'nome';
+  if(n.includes('nominativo')||n.includes('ragionesociale')||n.includes('denominazione')||n.includes('intestatario')||n==='condomino'||n==='anagrafica')return 'nominativo';
+  if(n.includes('scala')||n.includes('edificio')||n.includes('fabbricato')||n==='palazzina')return 'scala';
+  if(n.includes('piano'))return 'piano';
+  if(n.includes('interno')||n==='int'||n==='intn')return 'interno';
+  if(n.includes('millesim')||n==='mill')return 'mill';
+  if(n.includes('carica')||n.includes('ruolo'))return 'ruolo';
+  if(n.includes('titolo')||n.includes('qualifica')||n.includes('tipo')||n.includes('rapporto'))return 'titolo';
+  if(n.includes('destinaz'))return 'dest';
+  if(n.includes('catast'))return 'cat';
+  if(n.includes('codice')||n==='cod'||n.includes('unita')||n==='ui'||n==='id')return 'codice';
+  return '';
+}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const delim=[';','\t',','].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===delim){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(v=>String(v).trim()));
+}
+function loadXLSX(){return new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error('Impossibile caricare il lettore Excel'));document.head.appendChild(s)})}
+async function readFile(file){
+  if(/\.(xlsx|xls|ods)$/i.test(file.name)){const X=await loadXLSX();const wb=X.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];return X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).filter(r=>r.some(v=>String(v).trim()))}
+  return parseCSV(await file.text());
+}
+function findHeader(rows){let best=0,bi=0;rows.slice(0,15).forEach((r,i)=>{const s=r.filter(h=>guess(h)).length;if(s>best){best=s;bi=i}});return bi}
+function rowsToPeople(rows,map,hi){
+  const out=[];
+  for(const r of rows.slice(hi+1)){const p={};map.forEach((f,i)=>{if(f){const v=String(r[i]??'').trim();if(v)p[f]=p[f]?p[f]+' '+v:v}});
+    if(!p.cognome&&!p.nome&&!p.nominativo)continue;
+    if(p.nominativo&&!p.cognome&&!p.nome){p.nome=p.nominativo}
+    const rr=norm(p.ruolo||'');p.ruolo=rr.includes('ammin')?'amministratore':rr.includes('consig')?'consigliere':(p.ruolo?'condomino':'');
+    out.push(p)}
+  return out;
+}
+function personDocId(p){return 'p-'+safeId([unitKey(p),p.cognome||'',p.nome||p.nominativo||''].join('-').toLowerCase())}
+async function savePeople(list,status){
+  let n=0,upd=0;
+  for(const p of list){const id=personDocId(p);const old=D.people[id];const [pub,priv]=splitSens(p);const rec={...(old||{}),...pub};for(const k of SENS)delete rec[k];if(!p.ruolo)rec.ruolo=old?.ruolo||'condomino';if(old)upd++;
+    await put('people',id,rec);if(Object.keys(priv).length)await put('pdata',id,{...(D.pdata[id]||{}),...priv});n++;if(status)status(n,list.length)}
+  return {n,upd};
+}
+async function importFlow(file){
+  let rows;
+  try{rows=await readFile(file)}catch(e){return openModal(`<h2>File non leggibile</h2><div class="alert err">${esc(e.message||'Formato non riconosciuto')}</div><div class="actions"><button class="pri" data-close>Ok</button></div>`)}
+  if(!rows.length)return openModal('<h2>File vuoto</h2><div class="actions"><button class="pri" data-close>Ok</button></div>');
+  const hi=findHeader(rows);const head=rows[hi];const map=head.map(guess);
+  const draw=()=>{const ps=rowsToPeople(rows,map,hi);
+    openModal(`<h2>Importa anagrafica</h2><p class="small mut">${esc(file.name)}: trovate ${rows.length-hi-1} righe. Controlla come sono state riconosciute le colonne, poi conferma.</p>
+    <div class="scroll"><table><thead><tr><th>Colonna nel file</th><th>Campo nell'app</th><th>Esempio</th></tr></thead><tbody>${head.map((h,i)=>`<tr><td>${esc(h||'(senza nome)')}</td><td><select data-map="${i}" aria-label="Campo per ${esc(h)}"><option value="">Ignora</option>${Object.entries(FIELDS).map(([k,v])=>`<option value="${k}" ${map[i]===k?'selected':''}>${v}</option>`).join('')}</select></td><td class="small mut">${esc(rows[hi+1]?.[i]||'')}</td></tr>`).join('')}</tbody></table></div>
+    <h2>Anteprima: ${ps.length} persone, ${new Set(ps.map(unitKey)).size} unità</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Unità</th><th>Cellulare</th><th>Email</th><th>PEC</th></tr></thead><tbody>${ps.slice(0,8).map(p=>`<tr><td>${esc(pname(p))}${p.titolo?'<br><span class="small mut">'+esc(p.titolo)+'</span>':''}</td><td>${esc(unitLabel(p))}</td><td>${esc(p.cell||p.tel||'')}</td><td>${esc(p.email||'')}</td><td>${esc(p.pec||'')}</td></tr>`).join('')}</tbody></table></div>
+    ${ps.length>8?`<p class="small mut">…e altre ${ps.length-8}.</p>`:''}
+    ${!map.includes('interno')&&!map.includes('codice')?'<div class="alert warn">Nessuna colonna per interno o codice unità: le letture non potranno essere abbinate alle unità.</div>':''}
+    <p class="small mut">Le persone già presenti (stessa unità e stesso nome) vengono aggiornate, non duplicate.</p>
+    <div id="impS"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="impGo" ${ps.length?'':'disabled'}>Importa ${ps.length} persone</button></div>`);
+    for(const s of document.querySelectorAll('[data-map]'))s.addEventListener('change',e=>{map[+e.target.dataset.map]=e.target.value;draw()});
+    $('#impGo').addEventListener('click',async e=>{e.target.disabled=true;
+      try{if(!Object.values(D.people).some(p=>p.ruolo==='amministratore')&&!ps.some(p=>p.ruolo==='amministratore')){await put('people','p-amministrazione',{nome:'Amministrazione',cognome:'',ruolo:'amministratore'});if(!meId||!D.people[meId])meId='p-amministrazione',lsSet('condo-me',meId)}
+        if(!D.settings.app)await put('settings','app',{name:'Casiraghi 600',period:today()});
+        alog('Import anagrafica',file.name+': '+ps.length+' persone');const r=await savePeople(ps,(n,t)=>{$('#impS').innerHTML=`<div class="prog"><i style="width:${Math.round(n/t*100)}%"></i></div>`});
+        openModal(`<h2>Anagrafica importata</h2><div class="alert ok">${r.n} persone salvate (${r.n-r.upd} nuove, ${r.upd} aggiornate).</div><div class="actions"><button class="pri" data-close>Fatto</button></div>`)}
+      catch(err){$('#impS').innerHTML=`<div class="alert err">${esc(err.message||'Errore durante il salvataggio')}${err.code==='invalid_argument'?' Non hai i permessi di scrittura.':''}</div>`;e.target.disabled=false}});
+  };
+  draw();
+}
+
+/* ================= dati di esempio ================= */
+const SAMPLE_CSV=`Codice UI;Scala;Piano;Interno;Cognome;Nome;Titolo;Carica;Telefono;Cellulare;E-mail;PEC;Millesimi
+A01;A;T;1;Bellini;Marco;Proprietario;;02 1234 5601;333 000 0101;marco.bellini@esempio.it;marco.bellini@pec.esempio.it;92,40
+A02;A;1;2;Ferraro;Giulia;Proprietario;Consigliere;02 1234 5602;333 000 0102;giulia.ferraro@esempio.it;;104,10
+A03;A;2;3;Marchetti;Luca;Proprietario;;;333 000 0103;luca.marchetti@esempio.it;luca.marchetti@pec.esempio.it;98,75
+A03;A;2;3;Villa;Francesca;Inquilino;;;333 000 0113;francesca.villa@esempio.it;;
+A04;A;3;4;Galli;Anna;Proprietario;;02 1234 5604;333 000 0104;anna.galli@esempio.it;;101,20
+A05;A;4;5;Conti;Paolo;Proprietario;;;333 000 0105;paolo.conti@esempio.it;paolo.conti@pec.esempio.it;110,30
+B01;B;1;1;Lombardi;Sara;Proprietario;;02 1234 5606;333 000 0106;sara.lombardi@esempio.it;;95,60
+B02;B;2;2;Rinaldi;Davide;Proprietario;Consigliere;;333 000 0107;davide.rinaldi@esempio.it;davide.rinaldi@pec.esempio.it;99,90
+B03;B;3;3;Fontana;Elena;Proprietario;;02 1234 5608;333 000 0108;elena.fontana@esempio.it;;97,15
+B04;B;4;4;Caruso;Matteo;Proprietario;;;333 000 0109;matteo.caruso@esempio.it;;100,60
+B05;B;5;5;Moretti;Chiara;Proprietario;;02 1234 5610;333 000 0110;chiara.moretti@esempio.it;chiara.moretti@pec.esempio.it;100,00`;
+async function seedSample(){
+  openModal('<h2>Preparo i dati di esempio…</h2><div class="prog"><i id="seedP" style="width:0%"></i></div><p class="small mut" id="seedS"></p>');
+  try{
+    const rows=parseCSV(SAMPLE_CSV);const ps=rowsToPeople(rows,rows[0].map(guess),0);
+    const P=today();const [y,m]=P.split('-').map(Number);
+    const back=k=>{const d=new Date(y,m-1-k,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+    const p1=back(6),p2=back(12);
+    const jobs=[];
+    jobs.push(['settings','app',{name:'Condominio Via dei Tigli 12',period:P,start:'',end:'',email:DEFAULT_EMAIL}]);
+    jobs.push(['people','p-amministrazione',{nome:'Studio',cognome:'Amministrazioni Demo',ruolo:'amministratore'}]);jobs.push(['pdata','p-amministrazione',{email:'amministrazione@esempio.it',pec:'amministrazione@pec.esempio.it',tel:'02 1234 5600'}]);
+    for(const p of ps){const [pub,priv]=splitSens(p);if(!pub.ruolo)pub.ruolo='condomino';jobs.push(['people',personDocId(p),pub]);if(Object.keys(priv).length)jobs.push(['pdata',personDocId(p),priv])}
+    const keys=[...new Set(ps.map(unitKey))];
+    const cur={};
+    keys.forEach((k,i)=>{const c0=100+i*37.5,h0=40+i*14.2,dc=28+(i%4)*6,dh=11+(i%3)*3;
+      jobs.push(['readings','r-'+safeId(k)+'-'+p2,{unit:k,period:p2,cold:+c0.toFixed(3),hot:+h0.toFixed(3),by:'p-amministrazione',ts:new Date(y,m-13,20).toISOString(),flags:[],note:'Lettura del letturista'}]);
+      jobs.push(['readings','r-'+safeId(k)+'-'+p1,{unit:k,period:p1,cold:+(c0+dc).toFixed(3),hot:+(h0+dh).toFixed(3),by:'p-amministrazione',ts:new Date(y,m-7,20).toISOString(),flags:[],note:'Lettura del letturista'}]);
+      cur[k]=[c0+dc,h0+dh,dc,dh]});
+    const subs=[[keys[0],1,1],[keys[1],1.1,0.9],[keys[3],0.9,1.2],[keys[5],3.2,1],[keys[7],1,1]];
+    const icon=(col,label)=>'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180"><rect width="240" height="180" rx="16" fill="#1d2d3d"/><circle cx="120" cy="90" r="70" fill="#e9eef2" stroke="${col}" stroke-width="8"/><rect x="62" y="70" width="116" height="34" rx="4" fill="#111"/><text x="120" y="95" font-family="monospace" font-size="24" fill="#fff" text-anchor="middle">${label}</text><text x="120" y="135" font-family="sans-serif" font-size="12" fill="#333" text-anchor="middle">m3 - esempio</text></svg>`);
+    subs.forEach(([k,fc,fh],i)=>{if(!k)return;const [c,h,dc,dh]=cur[k];const nc=+(c+dc*fc).toFixed(3),nh=+(h+dh*fh).toFixed(3);
+      const who=Object.entries(Object.fromEntries(ps.map(p=>[personDocId(p),p]))).find(([,p])=>unitKey(p)===k)[0];
+      const fl=checksStatic(k,nc,nh,cur[k]);
+      jobs.push(['readings','r-'+safeId(k)+'-'+P,{unit:k,period:P,cold:nc,hot:nh,coldPhoto:icon('#0b6fb0',String(Math.floor(nc)).padStart(5,'0')),hotPhoto:icon('#d6245a',String(Math.floor(nh)).padStart(5,'0')),by:who,ts:new Date(Date.now()-(i+1)*3600e3*7).toISOString(),flags:fl,note:''}])});
+    const now=Date.now(),H=3600e3;
+    jobs.push(['spaces','s-sala',{name:'Sala riunioni',slots:['9-13','14-18','18-22'],note:'Chiavi in portineria. Lasciare la sala in ordine.'}]);
+    jobs.push(['contacts','c-amm',{name:'Studio Amministrazioni Demo',cat:'Amministratore',role:'Amministrazione condominio',phone:'02 1234 5600',email:'amministrazione@esempio.it',note:'Lun-ven 9-13',order:0}]);
+    jobs.push(['contacts','c-asc',{name:'Ascensori Esempio srl',cat:'Ascensore',role:'Manutenzione ascensori',phone:'02 0000 0000',phone2:'800 000 000',email:'assistenza@ascensori-esempio.it',note:'Codice impianto 0000',h24:true,order:1}]);
+    jobs.push(['tickets','t-sample1',{title:'Luce del pianerottolo spenta',place:'Scale e pianerottoli',desc:'La plafoniera del 3° piano scala B non si accende da due giorni.',att:[],by:personDocId(ps[8]),ts:new Date(now-50*H).toISOString(),status:'lavorazione',log:[{ts:new Date(now-20*H).toISOString(),by:'p-amministrazione',status:'lavorazione',text:'Elettricista contattato, intervento previsto venerdì.'}]}]);
+    jobs.push(['notices','n-sample1',{title:'Autoletture acqua entro il 20',body:'Gentili condomini, è aperta la raccolta delle autoletture dei contatori di acqua fredda e calda. Inviatele dalla sezione Letture allegando la foto di ciascun contatore. Chi non invia la lettura sarà addebitato a stima.',cat:'scadenza',pin:true,ack:true,author:'p-amministrazione',ts:new Date(now-30*H).toISOString(),att:[]}]);
+    jobs.push(['notices','n-sample2',{title:'Assemblea ordinaria',body:'L\'assemblea ordinaria è convocata in seconda convocazione nel locale comune al piano terra. Ordine del giorno: approvazione consuntivo, preventivo, nomina consiglieri, varie ed eventuali.',cat:'assemblea',pin:false,author:'p-amministrazione',ts:new Date(now-72*H).toISOString(),att:[]}]);
+    jobs.push(['notices','n-sample3',{title:'Pulizia straordinaria cantine',body:'Mercoledì mattina la ditta incaricata pulirà i corridoi delle cantine. Si prega di non lasciare oggetti fuori dai box.',cat:'lavori',pin:false,author:personDocId(ps[1]),ts:new Date(now-120*H).toISOString(),att:[]}]);
+    const msg=(i,from,text,ago,ch='generale')=>jobs.push(['messages','m-sample'+i,{ch,from,text,att:[],ts:new Date(now-ago*H).toISOString()}]);
+    msg(1,personDocId(ps[0]),'Buongiorno a tutti, qualcuno sa se il portone verrà riparato questa settimana?',26);
+    msg(2,personDocId(ps[1]),'Ho sentito l\'amministratore: il fabbro passa giovedì.',25);
+    msg(3,'p-amministrazione','Confermo, giovedì in mattinata. Durante l\'intervento il portone resterà aperto.',24);
+    msg(4,personDocId(ps[6]),'Grazie! Ricordo a tutti le autoletture dell\'acqua.',5);
+    msg(5,'p-amministrazione','Buongiorno, il consumo di acqua fredda risulta molto più alto del solito. Può verificare eventuali perdite?',2,dmId('p-amministrazione',personDocId(ps.find(p=>unitKey(p)===keys[5]))));
+    let n=0;for(const [c,id,o] of jobs){await put(c,id,o);n++;const pe=$('#seedP');if(pe)pe.style.width=Math.round(n/jobs.length*100)+'%';const se=$('#seedS');if(se)se.textContent=n+' di '+jobs.length}
+    closeModal();meId=null;lsSet('condo-me','');refresh(true);
+  }catch(err){openModal(`<h2>Non riesco a salvare</h2><div class="alert err">${esc(err.message||err.code||'Errore')}</div><div class="actions"><button class="pri" data-close>Ok</button></div>`)}
+}
+function checksStatic(k,nc,nh,[c,h,dc,dh]){const out=[];if(nc-c>dc*2.5&&nc-c-dc>5)out.push(`Acqua fredda: consumo di ${fmtN(+(nc-c).toFixed(3))} m³, più del doppio del periodo precedente (${fmtN(dc)} m³).`);return out}
+
+/* ================= modale ed eventi ================= */
+function openModal(html){$('#sheet').innerHTML=html;$('#modal').classList.add('open');const f=$('#sheet').querySelector('input:not([type=hidden]):not(.hidden),select,textarea,button');if(f&&f.tagName!=='BUTTON')setTimeout(()=>f.focus(),50)}
+function closeModal(){$('#modal').classList.remove('open');$('#sheet').innerHTML='';if(COLS.every(c=>loaded[c])&&Object.keys(D.people).length&&!me())setTimeout(()=>refresh(),0)}
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))loginScreen();if(e.target.closest('#lockBtn'))logoutConfirm();if(e.target.closest('#chgPin'))changePasswordForm();if(e.target.closest('[data-native-install]'))nativeInstall()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&me())closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open')&&me())closeModal()});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-close],[data-pick],[data-lb],[data-chan],[data-dm],[data-pin],[data-delnotice],[data-ack],[data-acklist],[data-tkf],[data-tkupd],[data-deldoc],[data-space],[data-slot],[data-delspace],[data-delcontact],[data-report],[data-editcontact],[data-settings],[data-profile],[data-arf],[data-evdel],[data-filedel],[data-regen]');
+  if(!t)return;
+  if(t.matches('[data-close]'))return closeModal();
+  if(t.dataset.pick)return setMe(t.dataset.pick);
+  if(t.dataset.lb){e.preventDefault();return openModal(`<div class="lb"><img src="${esc(safeUrl(t.dataset.lb))}" alt="Foto"></div><div class="actions"><button class="pri" data-close>Chiudi</button></div>`)}
+  if(t.dataset.chan){chan=t.dataset.chan;return drawChat()}
+  if(t.dataset.dm)return openDm(t.dataset.dm);
+  if(t.dataset.report)return reportForm(t.dataset.report);
+  if(t.dataset.editcontact)return contactForm(t.dataset.editcontact);
+  if(t.dataset.settings){e.preventDefault();return settingsForm()}
+  if(t.dataset.profile){e.preventDefault();return profileForm()}
+  if(t.dataset.arf){arFolder=t.dataset.arf;return drawArchive()}
+  if(t.dataset.evdel){let src={};try{src=JSON.parse(t.dataset.evdel)}catch(er){}return removeEvent(src)}
+  if(t.dataset.regen)return openModal(`<h2>Rigenerare il codice?</h2><p>Il vecchio link di ${esc(pname(D.people[t.dataset.regen]))} smetterà di funzionare e dovrai inviargli un nuovo invito.</p><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="rgGo">Rigenera</button></div>`)||$('#rgGo').addEventListener('click',()=>regenCode(t.dataset.regen));
+  if(t.dataset.filedel)return removeFile(t.dataset.filedel,t.dataset.fileurl);
+  if(t.dataset.ack)return put('acks',ackId(t.dataset.ack,meId),{notice:t.dataset.ack,person:meId,ts:new Date().toISOString()});
+  if(t.dataset.acklist)return ackList(t.dataset.acklist);
+  if(t.dataset.tkf){tkFilter=t.dataset.tkf;return drawTickets()}
+  if(t.dataset.tkupd)return ticketUpdate(t.dataset.tkupd);
+  if(t.dataset.space){bkSpace=t.dataset.space;return drawBooking()}
+  if(t.dataset.slot)return toggleSlot(t.dataset.slot);
+  if(t.dataset.deldoc||t.dataset.delspace||t.dataset.delcontact){const [col,id,lab]=t.dataset.deldoc?['docs',t.dataset.deldoc,D.docs[t.dataset.deldoc]?.title]:t.dataset.delspace?['spaces',t.dataset.delspace,D.spaces[t.dataset.delspace]?.name]:['contacts',t.dataset.delcontact,D.contacts[t.dataset.delcontact]?.name];
+    openModal(`<h2>Eliminare?</h2><p>${esc(lab)}</p><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="delX">Elimina</button></div>`);$('#delX').addEventListener('click',async()=>{if(col==='spaces')await del(col,id);else await put(col,id,{...D[col][id],deletedAt:new Date().toISOString(),deletedBy:meId});closeModal()});return}
+  if(t.dataset.pin){const n=D.notices[t.dataset.pin];if(n)await put('notices',t.dataset.pin,{...n,pin:!n.pin});return}
+  if(t.dataset.delnotice){const id=t.dataset.delnotice;return openModal(`<h2>Eliminare l'avviso?</h2><p>${esc(D.notices[id]?.title)}</p><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="delGo">Elimina</button></div>`)||$('#delGo').addEventListener('click',async()=>{await put('notices',id,{...D.notices[id],deletedAt:new Date().toISOString(),deletedBy:meId});closeModal()})}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.dataset.role){const id=e.target.dataset.role;const p=D.people[id];if(p){await put('people',id,{...p,ruolo:e.target.value});alog('Cambio ruolo',pname(p)+': '+(ROLES[p.ruolo]||'')+' → '+ROLES[e.target.value])}}
+});
+document.addEventListener('click',e=>{
+  const id=e.target.closest('button')?.id;
+  if(id==='doReading')readingForm();
+  else if(id==='remind')remindMissing();
+  else if(id==='period')periodForm();
+  else if(id==='metersBtn')metersForm();
+  else if(id==='sendFile')sendFileForm();
+  else if(id==='consentNow')giveConsent();
+  else if(id==='delReading')deleteReading();
+  else if(id==='exportR')exportReadings();
+});
+$('#meBtn').addEventListener('click',()=>{if(mode==='login')return loginScreen();if(mode==='local'&&Object.keys(D.people).length)return pickProfile();if(me())profileForm()});
+$('#newNotice').addEventListener('click',noticeForm);
+$('#newTicket').addEventListener('click',()=>me()?ticketForm():loginScreen());
+$('#newDoc').addEventListener('click',docForm);
+$('#newSpace').addEventListener('click',spaceForm);
+$('#newContact').addEventListener('click',()=>contactForm());
+$('#inviteBtn').addEventListener('click',inviteForm);
+$('#arExport').addEventListener('click',exportArchive);
+$('#arFiles').addEventListener('click',filesForm);
+$('#arReset').addEventListener('click',resetHistory);
+for(const x of ['#arFrom','#arTo','#arQ'])$(x).addEventListener('input',drawArchive);
+document.addEventListener('click',e=>{const a=e.target.closest('[data-invite]');if(!a)return;const p=D.people[a.dataset.invite];if(p)put('people',a.dataset.invite,{...p,invitedAt:new Date().toISOString()})});
+$('#dSearch').addEventListener('input',drawDocs);
+$('#newDm').addEventListener('click',dmPicker);
+$('#composeForm').addEventListener('submit',sendMsg);
+$('#chatText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&window.matchMedia('(min-width:760px)').matches){e.preventDefault();$('#composeForm').requestSubmit()}});
+$('#chatFile').addEventListener('change',e=>{pendingFiles=[...e.target.files];drawPending()});
+$('#pSearch').addEventListener('input',drawPeople);
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#wImport').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importFlow(f)});
+$('#wSample').addEventListener('click',seedSample);
+$('#exportPeople').addEventListener('click',exportPeople);
+$('#wipeBtn').addEventListener('click',()=>{const tot=COLS.reduce((n,c)=>n+Object.keys(D[c]).length,0);
+  openModal(`<h2>Svuotare l'archivio?</h2><p>Vengono eliminati <b>tutti</b> i dati dell'app: anagrafica, avvisi, messaggi, letture e impostazioni (${tot} elementi). Le foto già caricate restano nello spazio file ma non saranno più collegate. L'operazione non si può annullare.</p><p class="small mut">Serve per esempio a togliere i dati di prova prima di importare l'anagrafica vera.</p><div class="field"><label for="wipeTxt">Per confermare scrivi SVUOTA</label><input id="wipeTxt" autocomplete="off"></div><div id="wipeS"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="wipeGo" disabled>Elimina tutto</button></div>`);
+  $('#wipeTxt').addEventListener('input',e=>{$('#wipeGo').disabled=e.target.value.trim().toUpperCase()!=='SVUOTA'});
+  $('#wipeGo').addEventListener('click',async e=>{e.target.disabled=true;let n=0;
+    try{for(const c of COLS)for(const id of Object.keys(D[c])){if(mode==='db'&&((c==='people'&&id===meId)||(c==='settings'&&id==='app')))continue;await del(c,id);n++;$('#wipeS').innerHTML=`<div class="prog"><i style="width:${Math.round(n/tot*100)}%"></i></div>`}
+      if(mode!=='db'){lsSet('condo-me','');meId=null}closeModal();location.hash='';refresh(true)}
+    catch(err){$('#wipeS').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`}});
+});
+
+route();
+start();
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),30*60000)}).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded||!navigator.serviceWorker.controller)return;reloaded=true;if(!$('#modal').classList.contains('open'))location.reload()});
+}
+}
+</script>
+</body>
+</html>

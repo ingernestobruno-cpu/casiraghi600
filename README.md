@@ -1,0 +1,38 @@
+# App condominio Casiraghi 600
+
+App da telefono (PWA) per il condominio di Viale Fratelli Casiraghi 600: bacheca avvisi con conferma di lettura,
+chat generale e messaggi privati con allegati, autoletture dell'acqua fredda e calda con foto e matricola,
+guasti, documenti, prenotazione spazi, numeri utili, anagrafica, archivio e privacy.
+
+- Indirizzo dell'app: https://casiraghi600.studioingegneriabruno.it
+- Dati: Supabase, server nell'Unione Europea (Francoforte). Ogni condomino vede solo ciò che gli spetta:
+  le regole sono nel database (`supabase/schema.sql`), non solo nell'app.
+- Pubblicazione: GitHub Pages. Ogni modifica salvata su GitHub arriva sui telefoni in pochi minuti.
+
+## Come si entra
+- **Condomini**: link personale ricevuto su WhatsApp (Anagrafica › Invita su WhatsApp). Nessuna password.
+  "Rigenera codice" annulla il link e scollega i telefoni che lo avevano usato.
+- **Amministratore**: "Sono l'amministratore" con email e password. Le email abilitate sono nella tabella
+  `app_config` (chiave `admin_emails`).
+
+## File
+| File | A cosa serve |
+|---|---|
+| `index.html` | l'app |
+| `js/backend.js` | collegamento a Supabase (dati in tempo reale, foto, accesso) |
+| `js/config.js` | indirizzo e chiave pubblica del progetto Supabase |
+| `js/supabase.js` | libreria ufficiale Supabase (v2.120.0) |
+| `sw.js`, `manifest.webmanifest`, `icons/` | installazione sul telefono e aggiornamenti automatici |
+| `supabase/schema.sql` | tabelle, permessi e spazio file: si esegue una volta nel SQL Editor di Supabase |
+
+## Impostazioni Supabase necessarie
+1. Progetto nella regione **Central EU (Frankfurt)**.
+2. SQL Editor: eseguire `supabase/schema.sql`.
+3. Authentication › Sign In / Providers: attivare **Allow anonymous sign-ins** (serve ai link personali).
+4. Authentication › URL Configuration: Site URL = `https://casiraghi600.studioingegneriabruno.it`.
+5. Copiare Project URL e chiave publishable in `js/config.js`.
+
+## Dominio
+Nel pannello DNS di studioingegneriabruno.it: record **CNAME** `casiraghi600` → `<utente-github>.github.io`.
+
+Non caricare mai in questo archivio l'anagrafica reale o altri dati personali.

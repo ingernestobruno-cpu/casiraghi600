@@ -1,0 +1,7 @@
+# Mai caricare qui dati personali reali (anagrafica, export, foto)
+*.xlsx
+*.xls
+*.csv
+anagrafica*
+.DS_Store
+node_modules/
