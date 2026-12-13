@@ -341,7 +341,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.0.2';
+const APP_VERSION='3.0.3';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -357,6 +357,7 @@ async function start(){
   const ck=(/(?:^|; )c600k=([a-z0-9]{6,12})/i.exec(document.cookie)||[])[1];
   if(!pendingCode&&!pid&&qk&&/^[a-z0-9]{6,12}$/i.test(qk))pendingCode=qk.toLowerCase();
   if(!pendingCode&&!pid&&ck)pendingCode=ck.toLowerCase();
+  if(pendingCode&&pid&&window.BACKEND.role==='amministratore'&&await B.isAdminAccount()){pendingCode=null;setTimeout(()=>{showBanner('Su questo dispositivo sei entrato come amministratore, quindi il link personale non serve. Le letture della tua unità le invii dalla sezione Letture.');setTimeout(hideBanner,10000)},2500)}
   if(pendingCode){const c=pendingCode;pendingCode=null;lastCode=c;
     try{if(await B.loginCode(c)){pid=B.pid;lsSet('condo-mycode',c)}else codeInvalid()}catch(e){showBanner(e.message||'Accesso non riuscito')}}
   if(pid)keepCodeInUrl();
@@ -454,6 +455,8 @@ function profileMissing(){
 }
 const role=()=>me()?.ruolo||'condomino';
 const isAdmin=()=>role()==='amministratore';
+/* l'amministratore che è anche condomino usa la sua unità per le letture */
+const meUnit=()=>{const u=me();if(!u)return null;if(u.ruolo==='amministratore'&&!u.codice&&!u.interno){const a=settings().adminUnit;if(a){const src=Object.values(D.people).find(p=>String(p.codice)===String(a))||{};return {...u,codice:a,piano:src.piano??'',dest:src.dest||'',titolo:src.titolo||''}}}return u};
 const isStaff=()=>isAdmin()||role()==='consigliere';
 function setMe(id){meId=id;lsSet('condo-me',id);closeModal();refresh(true)}
 let consentAsked='';
@@ -639,7 +642,7 @@ function checks(k,period,cold,hot){
 }
 function drawReadings(){
   if(view!=='letture')return;
-  const s=settings();const P=s.period;const u=me();
+  const s=settings();const P=s.period;const u=meUnit();
   let mine='';
   if(u&&(u.interno||u.codice)&&!metered(u)){mine=`<p class="mut">L'unità ${esc(u.codice||unitLabel(u))}${u.dest?' ('+esc(u.dest.toLowerCase())+')':''} non ha contatori dell'acqua da leggere.</p>`}
   else if(u&&(u.interno||u.codice)){
@@ -680,7 +683,7 @@ function drawReadings(){
   </tbody></table></div>`;
 }
 function readingForm(){
-  const u=me();const s=settings();const P=s.period;const k=unitKey(u);const id='r-'+safeId(k)+'-'+P;const r=D.readings[id];const {prev}=prevOf(k,P);
+  const u=meUnit();const s=settings();const P=s.period;const k=unitKey(u);const id='r-'+safeId(k)+'-'+P;const r=D.readings[id];const {prev}=prevOf(k,P);
   const photos={cold:r?.coldPhoto||'',hot:r?.hotPhoto||''};const ocr={cold:r?.coldOcr??null,hot:r?.hotOcr??null};
   const lastMat=t=>{const rs=readsOf(k).filter(x=>x[t+'Mat']);return rs.length?rs[rs.length-1][t+'Mat']:''};
   const aiOk=!!(sampler&&canImages);
@@ -728,7 +731,7 @@ function readingForm(){
     catch(err){$('#rSave').disabled=false;$('#rSave').textContent='Invia lettura';$('#rChecks').insertAdjacentHTML('afterbegin',`<div class="alert err">${esc(err.message||'Invio non riuscito')}</div>`)}});
 }
 function deleteReading(){
-  const u=me();if(!u)return;const P=settings().period;const k=unitKey(u);const id='r-'+safeId(k)+'-'+P;const r=D.readings[id];if(!r)return;
+  const u=meUnit();if(!u)return;const P=settings().period;const k=unitKey(u);const id='r-'+safeId(k)+'-'+P;const r=D.readings[id];if(!r)return;
   openModal(`<h2>Eliminare la lettura di ${esc(perLabel(P))}?</h2><p>Fredda ${esc(fmtN(num(r.cold)))} m³ · calda ${esc(fmtN(num(r.hot)))} m³, inviata il ${esc(fmtTime(r.ts))}.</p><p class="small mut">La tua unità tornerà tra quelle che devono ancora inviare la lettura. Potrai inviarne una nuova entro la chiusura della raccolta.</p><div id="drE"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="drGo">Elimina lettura</button></div>`);
   $('#drGo').addEventListener('click',async e=>{e.target.disabled=true;
     try{await put('rtrash','x-'+Date.now()+'-'+uid(),{...r,readingId:id,deletedAt:new Date().toISOString(),deletedBy:meId});await del('readings',id);closeModal()}
@@ -912,7 +915,7 @@ function inviteForm(){
 
 /* ================= promemoria letture ================= */
 const daysLeft=()=>{const s=settings();if(!s.end)return null;const [y,m,d]=s.end.split('-').map(Number);const e=new Date(y,m-1,d);const t=new Date();t.setHours(0,0,0,0);return Math.round((e-t)/864e5)};
-function myUnitMissing(){const u=me();if(!u||!(u.interno||u.codice)||!metered(u))return false;const P=settings().period;return !D.readings['r-'+safeId(unitKey(u))+'-'+P]}
+function myUnitMissing(){const u=meUnit();if(!u||!(u.interno||u.codice)||!metered(u))return false;const P=settings().period;return !D.readings['r-'+safeId(unitKey(u))+'-'+P]}
 function drawReminder(){
   const show=windowState()==='open'&&myUnitMissing();
   $('#rdDot').classList.toggle('hidden',!show);
@@ -1118,9 +1121,10 @@ function settingsForm(){
   <div class="field"><label for="stA">Indirizzo completo</label><input id="stA" value="${esc(s.address||DEFAULT_ADDRESS)}"></div>
   <div class="field"><label for="stM">Email dell'amministratore (in copia alle segnalazioni)</label><input id="stM" type="email" value="${esc(adminMail())}"></div>
   <div class="field"><label for="stE">Email di raccolta del file letture</label><input id="stE" type="email" value="${esc(s.email||DEFAULT_EMAIL)}"></div>
+  <div class="field"><label for="stU">La tua unità, se sei anche condomino (per inviare le tue letture)</label><select id="stU"><option value="">Nessuna</option>${[...new Set(Object.values(D.people).map(p=>p.codice).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'it',{numeric:true})).map(c=>`<option value="${esc(c)}" ${String(s.adminUnit||'')===String(c)?'selected':''}>${esc(c)} · ${esc(Object.values(D.people).filter(p=>p.codice===c).map(pname).join(', '))}</option>`).join('')}</select></div>
   <p class="small mut">Versione app ${APP_VERSION}</p><div class="bar"><button type="button" class="ghost sm" id="chgPin">Cambia password amministratore</button><button type="button" class="ghost sm" id="lockBtn">Esci da questo dispositivo</button></div>
   <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
-  $('#stf').addEventListener('submit',async e=>{e.preventDefault();await put('settings','app',{...settings(),name:$('#stN').value.trim()||'Casiraghi 600',address:$('#stA').value.trim(),adminEmail:$('#stM').value.trim(),email:$('#stE').value.trim()||DEFAULT_EMAIL});closeModal()});
+  $('#stf').addEventListener('submit',async e=>{e.preventDefault();await put('settings','app',{...settings(),name:$('#stN').value.trim()||'Casiraghi 600',address:$('#stA').value.trim(),adminEmail:$('#stM').value.trim(),email:$('#stE').value.trim()||DEFAULT_EMAIL,adminUnit:$('#stU').value});closeModal()});
 }
 
 /* ================= privacy ================= */
