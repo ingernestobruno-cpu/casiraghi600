@@ -36,3 +36,8 @@ guasti, documenti, prenotazione spazi, numeri utili, anagrafica, archivio e priv
 Nel pannello DNS di studioingegneriabruno.it: record **CNAME** `casiraghi600` → `<utente-github>.github.io`.
 
 Non caricare mai in questo archivio l'anagrafica reale o altri dati personali.
+
+## Versioni
+- 3.0.3 — l'amministratore che è anche condomino invia le letture della sua unità (Impostazioni › La tua unità).
+- 3.0.2 — su iPhone l'icona della schermata Home entra da sola con il codice personale.
+- 3.0.1 — se il link non riesce, il codice è già scritto nel riquadro di accesso.
