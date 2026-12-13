@@ -168,6 +168,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 <main>
   <div id="modeBanner" class="banner hidden"></div>
   <div id="installBanner" class="hidden"></div>
+  <div id="pushBanner" class="hidden"></div>
 
   <section id="v-loading"><p class="mut">Collegamento ai dati del condominio…</p></section>
 
@@ -341,7 +342,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.0.3';
+const APP_VERSION='3.1.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -365,7 +366,7 @@ async function start(){
   afterLogin();
 }
 function afterLogin(){
-  mode='db';meId=window.BACKEND.pid;
+  mode='db';meId=window.BACKEND.pid;setTimeout(()=>window.BACKEND.push&&window.BACKEND.push.resync(),4000);
   let timer=setTimeout(()=>{if(!COLS.every(c=>loaded[c])){showBanner('I dati non rispondono ancora: controlla la connessione.')}},10000);
   for(const c of COLS){
     db.collection(c).onSnapshot(snap=>{
@@ -447,7 +448,7 @@ function changePasswordForm(){
 }
 function logoutConfirm(){
   openModal(`<h2>Uscire da questo telefono?</h2><p class="small mut">Per rientrare ti servirà di nuovo il link personale${isAdmin()?' o la password':''}.</p><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="loGo">Esci</button></div>`);
-  $('#loGo').addEventListener('click',async()=>{if(mode==='db')await window.BACKEND.logout();meId=null;lsSet('condo-me','');lsSet('condo-mycode','');document.cookie='c600k=; Max-Age=0; Path=/';location.replace(location.pathname)});
+  $('#loGo').addEventListener('click',async()=>{if(mode==='db'){try{await window.BACKEND.push.disable()}catch(e){}await window.BACKEND.logout()}meId=null;lsSet('condo-me','');lsSet('condo-mycode','');document.cookie='c600k=; Max-Age=0; Path=/';location.replace(location.pathname)});
 }
 function profileMissing(){
   openModal(`<h2>Profilo non trovato</h2><p>Il tuo profilo non è più presente nell'anagrafica del condominio, oppure il tuo link è stato rigenerato. Chiedi all'amministratore un nuovo invito.</p><div class="actions"><button class="pri" id="loGo">Esci</button></div>`,true);
@@ -876,8 +877,19 @@ const osName=()=>{const u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.tes
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;try{drawInstall()}catch(x){}});
 window.addEventListener('appinstalled',()=>{deferredInstall=null;lsSet('condo-install-done','1');try{drawInstall()}catch(x){}});
+async function pushOff(){try{await window.BACKEND.push.disable()}catch(e){}closeModal();openModal('<h2>Notifiche disattivate</h2><p>Su questo telefono non riceverai più avvisi.</p><div class="actions"><button class="pri" data-close>Ok</button></div>')}
 async function nativeInstall(){if(!deferredInstall)return location.hash='installa';deferredInstall.prompt();try{const r=await deferredInstall.userChoice;if(r.outcome==='accepted')lsSet('condo-install-done','1')}catch(e){}deferredInstall=null;drawInstall()}
+function pushOk(){const P=window.BACKEND&&window.BACKEND.push;return mode==='db'&&P&&P.supported()&&(osName()!=='ios'||isStandalone())}
+function drawPush(){
+  const b=$('#pushBanner');if(!b)return;
+  const show=me()&&pushOk()&&Notification.permission==='default'&&lsGet('condo-push-no')!=='1';
+  b.classList.toggle('hidden',!show);if(!show){b.innerHTML='';return}
+  b.innerHTML=`<div class="card" style="display:flex;gap:14px;align-items:flex-start"><div style="font-size:30px;line-height:1">🔔</div><div style="flex:1"><b>Attiva le notifiche</b><p class="small" style="margin:4px 0 10px">Ricevi un avviso sul telefono quando arriva un messaggio, un nuovo documento o un avviso in bacheca.</p><div class="bar" style="margin:0"><button class="pri sm" data-push-on>Attiva</button><button class="ghost sm" id="pushNo">Non ora</button></div><div id="pushE"></div></div></div>`;
+  $('#pushNo').addEventListener('click',()=>{lsSet('condo-push-no','1');drawPush()});
+}
+async function pushOn(){try{await window.BACKEND.push.enable();lsSet('condo-push-no','1');drawPush();openModal('<h2>Notifiche attive 🔔</h2><p>Riceverai un avviso per nuovi messaggi, documenti e avvisi in bacheca. Puoi disattivarle da "Il mio profilo".</p><div class="actions"><button class="pri" data-close>Ok</button></div>')}catch(e){const x=$('#pushE');const t=`<div class="alert err">${esc(e.message||'Errore')}</div>`;if(x)x.innerHTML=t;else openModal('<h2>Notifiche</h2>'+t+'<div class="actions"><button class="pri" data-close>Ok</button></div>')}}
 function drawInstall(){
+  drawPush();
   const nc=document.getElementById('nativeInstallCard');if(nc)nc.classList.toggle('hidden',!deferredInstall);
   const b=$('#installBanner');
   const hide=isStandalone()||lsGet('condo-install-done')==='1'||ssGet('condo-install-later')==='1'||!me();
@@ -887,7 +899,7 @@ function drawInstall(){
   const steps=deferredInstall?'Tocca <b>Installa ora</b> e conferma.':os==='ios'?'Tocca <b>Condividi</b> (il quadrato con la freccia) in basso, poi <b>Aggiungi alla schermata Home</b> e conferma con <b>Aggiungi</b>.'
     :os==='android'?'Tocca il menu <b>⋮</b> in alto a destra, poi <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>) e conferma.'
     :'Apri questo link dal telefono e aggiungilo alla schermata Home dal menu del browser.';
-  b.innerHTML=`<div class="card" style="background:var(--grad);color:#fff;border:0;display:flex;gap:14px;align-items:flex-start"><div style="font-size:34px;line-height:1">📲</div><div style="flex:1"><b style="font-size:18px">Installa l'app sul telefono</b><p style="margin:4px 0 10px">${steps} Da quel momento la trovi come icona tra le tue app.</p>
+  b.innerHTML=`<div class="card" style="background:var(--grad);color:#fff;border:0;display:flex;gap:14px;align-items:flex-start"><div style="font-size:34px;line-height:1">📲</div><div style="flex:1"><b style="font-size:18px">Installa l'app sul telefono</b><p style="margin:4px 0 10px">${steps} Da quel momento la trovi come icona tra le tue app${os==='ios'?' e potrai attivare le notifiche':''}.</p>
   <div class="bar" style="margin:0">${deferredInstall?'<button class="sm" data-native-install style="background:#fff;color:#2b59ff">Installa ora</button>':''}<button class="sm" id="instDone" style="background:${deferredInstall?'transparent;color:#fff;border:1px solid rgba(255,255,255,.5)':'#fff;color:#2b59ff'}">Fatto, l'ho installata</button><a class="att" href="#installa" style="color:#fff;border-color:rgba(255,255,255,.5)">Istruzioni dettagliate</a><button class="sm" id="instLater" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">Più tardi</button></div></div></div>`;
   $('#instDone').addEventListener('click',()=>{lsSet('condo-install-done','1');drawInstall()});
   $('#instLater').addEventListener('click',()=>{ssSet('condo-install-later','1');drawInstall()});
@@ -1216,8 +1228,12 @@ function profileForm(){
   <div class="row"><div class="field"><label for="mpC">Cellulare da condividere</label><input id="mpC" inputmode="tel" value="${esc(sh.cell||'')}"></div><div class="field"><label for="mpE">Email da condividere</label><input id="mpE" type="email" value="${esc(sh.email||'')}"></div></div>
   <div class="field"><label for="mpV">Chi può vederli</label><select id="mpV">${Object.entries(VIS).map(([k,v])=>`<option value="${k}" ${(sh.vis||'nessuno')===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <p class="small mut">Puoi cambiare o revocare l'autorizzazione quando vuoi.</p>
+  <div class="card" id="pushRow" style="padding:10px 12px"><b>🔔 Notifiche su questo telefono</b><br><span class="small mut" id="pushState">Controllo…</span></div>
   <div class="actions"><button type="button" class="ghost" id="logoutMe">Esci da questo telefono</button><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
   $('#logoutMe').addEventListener('click',logoutConfirm);
+  (async()=>{const st=$('#pushState');if(!st)return;const P=window.BACKEND&&window.BACKEND.push;
+    if(!pushOk()){st.innerHTML=mode!=='db'?'Non disponibili in questa versione.':osName()==='ios'&&!isStandalone()?'Su iPhone si attivano dall\'app installata sulla schermata Home.':'Non supportate da questo browser.';return}
+    const on=await P.active();st.innerHTML=on?'Attive. <button type="button" class="ghost sm" data-push-off>Disattiva</button>':(Notification.permission==='denied'?'Bloccate: riattivale dalle impostazioni del telefono, sezione Notifiche.':'Non attive. <button type="button" class="pri sm" data-push-on>Attiva</button>')})();
   $('#mpf').addEventListener('submit',async e=>{e.preventDefault();const vis=$('#mpV').value;const share={cell:$('#mpC').value.trim(),email:$('#mpE').value.trim(),vis,ts:new Date().toISOString()};
     await put('share',meId,share);closeModal()});
 }
@@ -1365,7 +1381,7 @@ function checksStatic(k,nc,nh,[c,h,dc,dh]){const out=[];if(nc-c>dc*2.5&&nc-c-dc>
 /* ================= modale ed eventi ================= */
 function openModal(html){$('#sheet').innerHTML=html;$('#modal').classList.add('open');const f=$('#sheet').querySelector('input:not([type=hidden]):not(.hidden),select,textarea,button');if(f&&f.tagName!=='BUTTON')setTimeout(()=>f.focus(),50)}
 function closeModal(){$('#modal').classList.remove('open');$('#sheet').innerHTML='';if(COLS.every(c=>loaded[c])&&Object.keys(D.people).length&&!me())setTimeout(()=>refresh(),0)}
-document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))loginScreen();if(e.target.closest('#lockBtn'))logoutConfirm();if(e.target.closest('#chgPin'))changePasswordForm();if(e.target.closest('[data-native-install]'))nativeInstall()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))loginScreen();if(e.target.closest('#lockBtn'))logoutConfirm();if(e.target.closest('#chgPin'))changePasswordForm();if(e.target.closest('[data-native-install]'))nativeInstall();if(e.target.closest('[data-push-on]'))pushOn();if(e.target.closest('[data-push-off]'))pushOff()});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&me())closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open')&&me())closeModal()});
 document.addEventListener('click',async e=>{

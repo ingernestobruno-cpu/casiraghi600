@@ -211,6 +211,29 @@
     .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','href']});
   document.addEventListener('DOMContentLoaded',()=>scan(document.body));
 
+
+  /* ---------- notifiche sul telefono (web push) ---------- */
+  const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
+  async function swReg(){if(!('serviceWorker' in navigator))return null;return await navigator.serviceWorker.ready}
+  B.push={
+    supported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'},
+    permission(){return 'Notification' in window?Notification.permission:'unsupported'},
+    async active(){if(!this.supported()||Notification.permission!=='granted')return false;const r=await swReg();return !!(r&&await r.pushManager.getSubscription())},
+    async enable(){
+      if(!this.supported())throw new Error('Questo telefono o browser non supporta le notifiche.');
+      const perm=await Notification.requestPermission();
+      if(perm!=='granted')throw new Error('Notifiche non autorizzate. Puoi abilitarle dalle impostazioni del telefono.');
+      const r=await swReg();
+      const key=await B.rpc('push_public_key');
+      if(!key)throw new Error('Le notifiche non sono ancora state configurate dall\'amministratore.');
+      let sub=await r.pushManager.getSubscription();
+      if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+      await B.rpc('save_push_sub',{sub:sub.toJSON()});return true;
+    },
+    async disable(){const r=await swReg();const sub=r&&await r.pushManager.getSubscription();if(sub){try{await B.rpc('delete_push_sub',{endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}},
+    async resync(){try{if(!this.supported()||Notification.permission!=='granted'||!B.pid)return;const r=await swReg();const sub=r&&await r.pushManager.getSubscription();if(sub)await B.rpc('save_push_sub',{sub:sub.toJSON()})}catch(e){}}
+  };
+
   /* ---------- scaricare file (CSV) ---------- */
   B.downloads={async save({filename,data}){
     const blob=data instanceof Blob?data:new Blob([data],{type:/\.csv$/i.test(filename)?'text/csv;charset=utf-8':'application/octet-stream'});

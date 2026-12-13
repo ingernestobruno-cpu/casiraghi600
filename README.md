@@ -24,6 +24,8 @@ guasti, documenti, prenotazione spazi, numeri utili, anagrafica, archivio e priv
 | `js/supabase.js` | libreria ufficiale Supabase (v2.120.0) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installazione sul telefono e aggiornamenti automatici |
 | `supabase/schema.sql` | tabelle, permessi e spazio file: si esegue una volta nel SQL Editor di Supabase |
+| `supabase/push.sql` | notifiche sul telefono (le chiavi segrete si inseriscono a parte, mai qui) |
+| `supabase/functions/notify/` | funzione Supabase che invia le notifiche (verifica JWT disattivata, protetta da `notify_secret`) |
 
 ## Impostazioni Supabase necessarie
 1. Progetto nella regione **Central EU (Frankfurt)**.
@@ -38,6 +40,7 @@ Nel pannello DNS di studioingegneriabruno.it: record **CNAME** `casiraghi600` �
 Non caricare mai in questo archivio l'anagrafica reale o altri dati personali.
 
 ## Versioni
+- 3.1.0 — notifiche sul telefono per nuovi messaggi, documenti e avvisi in bacheca.
 - 3.0.3 — l'amministratore che è anche condomino invia le letture della sua unità (Impostazioni › La tua unità).
 - 3.0.2 — su iPhone l'icona della schermata Home entra da sola con il codice personale.
 - 3.0.1 — se il link non riesce, il codice è già scritto nel riquadro di accesso.
