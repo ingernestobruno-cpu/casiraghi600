@@ -335,14 +335,18 @@ async function del(col,id){
 const DEFAULT_EMAIL='ing.ernestobruno@gmail.com';
 const SENS=['tel','cell','email','pec','mill','cf'];
 const VIS={nessuno:'Nessuno (solo amministratore)',consiglieri:'Amministratore e consiglieri',tutti:'Tutti i condomini'};
-function splitSens(rec){const pub={},priv={};for(const [k,v] of Object.entries(rec)){if(SENS.includes(k)){if(v!==''&&v!=null)priv[k]=v}else pub[k]=v}return [pub,priv]}
+/* la quota di comproprietà (es. "Comproprietario 50%") la vede solo l'amministratore */
+const hasPct=t=>/\d\s*%/.test(String(t||''));
+const titoloPub=t=>String(t||'').replace(/\s*\d+(?:[.,]\d+)?\s*%/g,'').trim();
+const titOf=(id,p)=>isAdmin()?(D.pdata[id]?.titoloCompleto||p.titolo||''):(p.titolo||'');
+function splitSens(rec){const pub={},priv={};for(const [k,v] of Object.entries(rec)){if(SENS.includes(k)){if(v!==''&&v!=null)priv[k]=v}else pub[k]=v}if(hasPct(pub.titolo)){priv.titoloCompleto=pub.titolo;pub.titolo=titoloPub(pub.titolo)}return [pub,priv]}
 const shareOf=id=>D.share[id]||D.people[id]?.share||{};
 function contactOf(id){const p=D.people[id];if(!p)return {};
   if(isAdmin())return {...(D.pdata[id]||{}),...shareOf(id),_src:'admin'};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.1.0';
+const APP_VERSION='3.1.1';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -940,7 +944,7 @@ async function alog(action,detail){if(!isAdmin()&&action!=='Accesso amministrato
 let migrating=false;
 async function migratePrivacy(){
   if(migrating||!isAdmin())return;
-  const todo=Object.entries(D.people).filter(([,p])=>SENS.some(k=>k in p)||p.share||p.codeHash);if(!todo.length)return;
+  const todo=Object.entries(D.people).filter(([,p])=>SENS.some(k=>k in p)||p.share||p.codeHash||hasPct(p.titolo));if(!todo.length)return;
   migrating=true;showBanner('Sposto i dati personali nell\'area riservata: '+todo.length+' schede…');
   try{for(const [id,p] of todo){const [pub,priv]=splitSens(p);if(Object.keys(priv).length)await put('pdata',id,{...(D.pdata[id]||{}),...priv});if(pub.share){if(!D.share[id])await put('share',id,pub.share);delete pub.share}delete pub.codeHash;await put('people',id,pub)}
     showBanner('Dati personali protetti: ora sono visibili solo all\'amministratore.');setTimeout(hideBanner,6000)}
@@ -1199,7 +1203,7 @@ function exportReadings(){
 function exportPeople(){
   const rows=[['Codice','Scala','Piano','Interno','Cognome','Nome','Titolo','Ruolo app','Telefono','Cellulare','Email','PEC','Millesimi']];
   if(!isAdmin())return;
-  for(const [id,p] of Object.entries(D.people)){const c=D.pdata[id]||{};rows.push([p.codice,p.scala,p.piano,p.interno,p.cognome,p.nome||p.nominativo,p.titolo,ROLES[p.ruolo]||'',c.tel,c.cell,c.email,c.pec,c.mill])}
+  for(const [id,p] of Object.entries(D.people)){const c=D.pdata[id]||{};rows.push([p.codice,p.scala,p.piano,p.interno,p.cognome,p.nome||p.nominativo,titOf(id,p),ROLES[p.ruolo]||'',c.tel,c.cell,c.email,c.pec,c.mill])}
   offerFile('anagrafica.csv',csv(rows));
 }
 
@@ -1208,11 +1212,11 @@ function drawPeople(){
   if(view!=='anagrafica')return;
   const q=$('#pSearch').value.toLowerCase().trim();
   const us=units();const admins=Object.entries(D.people).filter(([,p])=>p.ruolo==='amministratore'&&!p.interno&&!p.codice);
-  const match=(id,p)=>{if(!q)return true;const c=contactOf(id);return [pname(p),p.scala,p.interno,p.codice,p.piano,p.titolo,c.email,c.cell,c.tel,c.pec].join(' ').toLowerCase().includes(q)};
+  const match=(id,p)=>{if(!q)return true;const c=contactOf(id);return [pname(p),p.scala,p.interno,p.codice,p.piano,titOf(id,p),c.email,c.cell,c.tel,c.pec].join(' ').toLowerCase().includes(q)};
   const tel=v=>`<a href="tel:${esc(String(v).replace(/\s/g,''))}">${esc(v)}</a>`;
   const card=(id,p)=>{const c=contactOf(id);const sh=shareOf(id);
     const rows=[c.tel&&'Tel. '+tel(c.tel),c.cell&&'Cell. '+tel(c.cell),c.email&&'Email '+esc(c.email),c.pec&&'PEC '+esc(c.pec),c.mill&&'Millesimi '+esc(c.mill)].filter(Boolean);
-    return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(initials(p))}</span><div style="flex:1"><b>${esc(pname(p))}</b> ${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo])}</span>`:''}<br><span class="small mut">${esc([p.titolo,unitLabel(p)].filter(Boolean).join(' · ')||'Amministrazione')}</span></div>${id!==meId?`<button class="ghost sm" data-dm="${esc(id)}">Scrivi</button>`:''}</div>
+    return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(initials(p))}</span><div style="flex:1"><b>${esc(pname(p))}</b> ${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo])}</span>`:''}<br><span class="small mut">${esc([titOf(id,p),unitLabel(p)].filter(Boolean).join(' · ')||'Amministrazione')}</span></div>${id!==meId?`<button class="ghost sm" data-dm="${esc(id)}">Scrivi</button>`:''}</div>
     ${rows.length?`<div class="small" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px">${rows.map(r=>`<span>${r}</span>`).join('')}</div>`:(id===meId||p.ruolo==='amministratore'?'':'<div class="small mut" style="margin-top:6px">🔒 Recapiti riservati</div>')}
     ${isAdmin()?`<div class="small mut" style="margin-top:6px">Condivisione scelta dal condomino: ${esc(VIS[sh.vis||'nessuno'])}${p.consentAt?' · informativa letta il '+esc(fmtTime(p.consentAt)):' · informativa non ancora letta'}</div>`:''}
     ${isAdmin()&&id!==meId?`<div class="row" style="margin-top:8px;align-items:center"><select data-role="${esc(id)}" aria-label="Ruolo" style="max-width:220px">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${(p.ruolo||'condomino')===k?'selected':''}>${v}</option>`).join('')}</select><span></span></div>`:''}</div>`};
