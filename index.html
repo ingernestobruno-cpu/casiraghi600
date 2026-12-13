@@ -7,8 +7,16 @@
 <title>Casiraghi 600</title>
 <meta name="description" content="App del condominio Casiraghi 600: avvisi, messaggi, autoletture dell'acqua, guasti, documenti e prenotazioni.">
 <link rel="manifest" href="manifest.webmanifest">
-<script>/* iPhone: senza manifest l'icona sulla schermata Home apre l'indirizzo attuale, che contiene il codice personale */
-if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){var _m=document.querySelector('link[rel=manifest]');if(_m)_m.remove()}</script>
+<script>/* iPhone: l'app installata ha una memoria separata da Safari, quindi l'icona deve aprire un indirizzo che contiene già il codice personale */
+(function(){if(!/iPhone|iPad|iPod/i.test(navigator.userAgent))return;var m=document.querySelector('link[rel=manifest]');if(!m)return;
+var c='';try{c=localStorage.getItem('condo-mycode')||''}catch(e){}
+var q=new URLSearchParams(location.search).get('k');var h=/^#acc-([a-z0-9]{6,12})$/i.exec(location.hash);
+c=c||q||(h&&h[1])||(/(?:^|; )c600k=([a-z0-9]{6,12})/i.exec(document.cookie)||[])[1]||'';
+if(!c){m.remove();return}
+var base=location.origin+location.pathname.replace(/index\.html$/,'');
+var man={name:'Condominio Casiraghi 600',short_name:'Casiraghi 600',lang:'it',start_url:base+'?k='+c,scope:base,display:'standalone',background_color:'#f5f7ff',theme_color:'#2b59ff',
+ icons:[{src:base+'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:base+'icons/icon-512.png',sizes:'512x512',type:'image/png'}]};
+m.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man));})();</script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -333,7 +341,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.0.1';
+const APP_VERSION='3.0.2';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -346,7 +354,9 @@ async function start(){
   let pid=null;
   try{pid=await B.init()}catch(e){}
   const qk=new URLSearchParams(location.search).get('k');
+  const ck=(/(?:^|; )c600k=([a-z0-9]{6,12})/i.exec(document.cookie)||[])[1];
   if(!pendingCode&&!pid&&qk&&/^[a-z0-9]{6,12}$/i.test(qk))pendingCode=qk.toLowerCase();
+  if(!pendingCode&&!pid&&ck)pendingCode=ck.toLowerCase();
   if(pendingCode){const c=pendingCode;pendingCode=null;lastCode=c;
     try{if(await B.loginCode(c)){pid=B.pid;lsSet('condo-mycode',c)}else codeInvalid()}catch(e){showBanner(e.message||'Accesso non riuscito')}}
   if(pid)keepCodeInUrl();
@@ -399,7 +409,7 @@ async function regenCode(id){
 }
 let lastCode='';
 /* su iPhone l'indirizzo resta con ?k=CODICE: l'icona aggiunta alla schermata Home entra da sola */
-function keepCodeInUrl(){try{const c=lsGet('condo-mycode');if(!c||!/iPhone|iPad|iPod/i.test(navigator.userAgent))return;const q=new URLSearchParams(location.search);if(q.get('k')===c)return;history.replaceState(null,'',location.pathname+'?k='+encodeURIComponent(c)+location.hash)}catch(e){}}
+function keepCodeInUrl(){try{const c=lsGet('condo-mycode');if(c)document.cookie='c600k='+encodeURIComponent(c)+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');if(!c||!/iPhone|iPad|iPod/i.test(navigator.userAgent))return;const q=new URLSearchParams(location.search);if(q.get('k')===c)return;history.replaceState(null,'',location.pathname+'?k='+encodeURIComponent(c)+location.hash)}catch(e){}}
 function codeInvalid(){openModal('<h2>Link non valido</h2><p>Il link o il codice non corrisponde a nessun condomino, oppure è stato rigenerato. Chiedi all\'amministratore un nuovo invito.</p><div class="actions"><button class="pri" data-back>Ok</button></div>')}
 function loginScreen(){
   if(mode==='local')return pickProfile();
@@ -436,7 +446,7 @@ function changePasswordForm(){
 }
 function logoutConfirm(){
   openModal(`<h2>Uscire da questo telefono?</h2><p class="small mut">Per rientrare ti servirà di nuovo il link personale${isAdmin()?' o la password':''}.</p><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="loGo">Esci</button></div>`);
-  $('#loGo').addEventListener('click',async()=>{if(mode==='db')await window.BACKEND.logout();meId=null;lsSet('condo-me','');location.replace(location.pathname)});
+  $('#loGo').addEventListener('click',async()=>{if(mode==='db')await window.BACKEND.logout();meId=null;lsSet('condo-me','');lsSet('condo-mycode','');document.cookie='c600k=; Max-Age=0; Path=/';location.replace(location.pathname)});
 }
 function profileMissing(){
   openModal(`<h2>Profilo non trovato</h2><p>Il tuo profilo non è più presente nell'anagrafica del condominio, oppure il tuo link è stato rigenerato. Chiedi all'amministratore un nuovo invito.</p><div class="actions"><button class="pri" id="loGo">Esci</button></div>`,true);
