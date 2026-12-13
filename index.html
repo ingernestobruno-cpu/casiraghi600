@@ -346,7 +346,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.1.2';
+const APP_VERSION='3.2.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -1034,8 +1034,22 @@ function drawDocs(){
   const q=$('#dSearch').value.toLowerCase().trim();
   const list=Object.entries(D.docs).filter(([,d])=>!d.deletedAt).filter(([,d])=>!q||(d.title+' '+d.cat+' '+d.year).toLowerCase().includes(q)).sort((a,b)=>String(b[1].year).localeCompare(String(a[1].year))||String(b[1].ts).localeCompare(String(a[1].ts)));
   const years=[...new Set(list.map(([,d])=>d.year))];
-  $('#docs').innerHTML=list.length?years.map(y=>`<h2>${esc(y)}</h2>`+list.filter(([,d])=>d.year===y).map(([id,d])=>`<div class="card" style="display:flex;gap:12px;align-items:center"><div style="flex:1"><div class="meta"><span class="tag">${esc(d.cat)}</span> · ${esc(fmtTime(d.ts))}</div><b>${esc(d.title)}</b>${attHtml(d.att)}</div>${isStaff()?`<button class="ghost sm" data-deldoc="${esc(id)}">Elimina</button>`:''}</div>`).join('')).join(''):'<div class="empty">Nessun documento ancora caricato.</div>';
+  $('#docs').innerHTML=list.length?years.map(y=>`<h2>${esc(y)}</h2>`+list.filter(([,d])=>d.year===y).map(([id,d])=>`<div class="card" style="display:flex;gap:12px;align-items:center"><div style="flex:1"><div class="meta"><span class="tag">${esc(d.cat)}</span> · ${esc(fmtTime(d.ts))}</div><b>${esc(d.title)}</b>${attHtml(d.att)}</div>${isStaff()?`<div style="display:flex;flex-direction:column;gap:6px">${isAdmin()?`<button class="ghost sm" data-editdoc="${esc(id)}">Modifica</button>`:''}<button class="ghost sm" data-deldoc="${esc(id)}">Elimina</button></div>`:''}</div>`).join('')).join(''):'<div class="empty">Nessun documento ancora caricato.</div>';
 }
+function docEditForm(id){
+  const d=D.docs[id];if(!d||!isAdmin())return;const att=[...(d.att||[])];
+  openModal(`<h2>Modifica documento</h2><form id="def"><div class="field"><label for="deT">Titolo</label><input id="deT" required value="${esc(d.title||'')}"></div>
+  <div class="row"><div class="field"><label for="deC">Categoria</label><select id="deC">${[...new Set([...DCATS,d.cat].filter(Boolean))].map(c=>`<option ${c===d.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="field"><label for="deY">Anno</label><input id="deY" inputmode="numeric" required value="${esc(d.year||'')}"></div></div>
+  ${att.map((a,i)=>`<div class="field"><label for="deA${i}">Nome dell'allegato ${att.length>1?i+1:''}</label><input id="deA${i}" required value="${esc(a.name||'')}"></div>`).join('')}
+  <div class="field"><label for="deF">Aggiungi altri file (facoltativo)</label><input type="file" id="deF" multiple></div><div id="deE"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#def').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;b.textContent='Salvataggio…';
+    try{const na=att.map((a,i)=>({...a,name:$('#deA'+i).value.trim()||a.name}));for(const f of $('#deF').files)na.push(await storeFile(f));
+      await put('docs',id,{...d,title:$('#deT').value.trim(),cat:$('#deC').value,year:$('#deY').value.trim(),att:na,editedAt:new Date().toISOString(),editedBy:meId});
+      alog('Documento modificato',$('#deT').value.trim());closeModal()}
+    catch(err){$('#deE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false;b.textContent='Salva'}});
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-editdoc]');if(t)docEditForm(t.dataset.editdoc)});
 function docForm(){
   openModal(`<h2>Carica documento</h2><form id="df"><div class="field"><label for="dTitle">Titolo</label><input id="dTitle" required placeholder="es. Verbale assemblea ordinaria"></div>
   <div class="row"><div class="field"><label for="dCat">Categoria</label><select id="dCat">${DCATS.map(c=>`<option>${c}</option>`).join('')}</select></div><div class="field"><label for="dYear">Anno</label><input id="dYear" inputmode="numeric" value="${new Date().getFullYear()}" required></div></div>
