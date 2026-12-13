@@ -7,6 +7,8 @@
 <title>Casiraghi 600</title>
 <meta name="description" content="App del condominio Casiraghi 600: avvisi, messaggi, autoletture dell'acqua, guasti, documenti e prenotazioni.">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* iPhone: senza manifest l'icona sulla schermata Home apre l'indirizzo attuale, che contiene il codice personale */
+if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){var _m=document.querySelector('link[rel=manifest]');if(_m)_m.remove()}</script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -331,7 +333,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.0.0';
+const APP_VERSION='3.0.1';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -343,8 +345,11 @@ async function start(){
   B.onPasswordRecovery(()=>newPasswordForm());
   let pid=null;
   try{pid=await B.init()}catch(e){}
-  if(pendingCode){const c=pendingCode;pendingCode=null;
+  const qk=new URLSearchParams(location.search).get('k');
+  if(!pendingCode&&!pid&&qk&&/^[a-z0-9]{6,12}$/i.test(qk))pendingCode=qk.toLowerCase();
+  if(pendingCode){const c=pendingCode;pendingCode=null;lastCode=c;
     try{if(await B.loginCode(c)){pid=B.pid;lsSet('condo-mycode',c)}else codeInvalid()}catch(e){showBanner(e.message||'Accesso non riuscito')}}
+  if(pid)keepCodeInUrl();
   if(!pid){mode='login';refresh(true);return}
   afterLogin();
 }
@@ -392,16 +397,19 @@ async function regenCode(id){
   if(mode==='db'){try{await window.BACKEND.rpc('revoke_person',{person:id})}catch(e){}}
   alog('Codice rigenerato',pname(p));inviteForm();
 }
+let lastCode='';
+/* su iPhone l'indirizzo resta con ?k=CODICE: l'icona aggiunta alla schermata Home entra da sola */
+function keepCodeInUrl(){try{const c=lsGet('condo-mycode');if(!c||!/iPhone|iPad|iPod/i.test(navigator.userAgent))return;const q=new URLSearchParams(location.search);if(q.get('k')===c)return;history.replaceState(null,'',location.pathname+'?k='+encodeURIComponent(c)+location.hash)}catch(e){}}
 function codeInvalid(){openModal('<h2>Link non valido</h2><p>Il link o il codice non corrisponde a nessun condomino, oppure è stato rigenerato. Chiedi all\'amministratore un nuovo invito.</p><div class="actions"><button class="pri" data-back>Ok</button></div>')}
 function loginScreen(){
   if(mode==='local')return pickProfile();
   openModal(`<h2>Benvenuto nell'app del condominio</h2>${isStandalone()?'<p><b>Prima apertura dall\'icona:</b> scrivi qui sotto il codice personale che trovi nel messaggio WhatsApp dell\'amministratore.</p>':''}<p class="small mut">Per entrare apri il <b>link personale</b> che hai ricevuto su WhatsApp dall'amministratore. Se preferisci, inserisci qui il codice personale scritto nel messaggio.</p>
-  <form id="cdf"><div class="field"><label for="cd1">Codice personale</label><input id="cd1" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required placeholder="es. k7m2p9xa"></div><div id="cdE"></div>
+  <form id="cdf"><div class="field"><label for="cd1">Codice personale</label><input id="cd1" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required placeholder="es. k7m2p9xa" value="${esc(lastCode)}"></div><div id="cdE"></div>
   <div class="actions"><button type="button" class="ghost" id="admLogin">Sono l'amministratore</button><button class="pri" type="submit">Entra</button></div></form>`,true);
   $('#admLogin').addEventListener('click',adminLoginForm);
   $('#cdf').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter||$('#cdf button[type=submit]');b.disabled=true;
     const c=$('#cd1').value.trim().toLowerCase().replace(/\s/g,'');
-    try{if(await window.BACKEND.loginCode(c)){lsSet('condo-mycode',c);closeModal();afterLogin()}else{$('#cdE').innerHTML='<div class="alert err">Codice non valido.</div>';b.disabled=false}}
+    lastCode=c;try{if(await window.BACKEND.loginCode(c)){lsSet('condo-mycode',c);keepCodeInUrl();closeModal();afterLogin()}else{$('#cdE').innerHTML='<div class="alert err">Codice non valido.</div>';b.disabled=false}}
     catch(err){$('#cdE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
 }
 function adminLoginForm(){
@@ -863,7 +871,7 @@ function drawInstall(){
   b.classList.toggle('hidden',hide);if(hide){b.innerHTML='';return}
   const os=osName();
   const myc=lsGet('condo-mycode')||'';
-  const steps=deferredInstall?'Tocca <b>Installa ora</b> e conferma.':os==='ios'?'Tocca <b>Condividi</b> (il quadrato con la freccia) in basso, poi <b>Aggiungi alla schermata Home</b> e conferma con <b>Aggiungi</b>.'+(myc?' Alla prima apertura dall\'icona inserisci il tuo codice <b>'+esc(myc)+'</b>.':'')
+  const steps=deferredInstall?'Tocca <b>Installa ora</b> e conferma.':os==='ios'?'Tocca <b>Condividi</b> (il quadrato con la freccia) in basso, poi <b>Aggiungi alla schermata Home</b> e conferma con <b>Aggiungi</b>.'
     :os==='android'?'Tocca il menu <b>⋮</b> in alto a destra, poi <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>) e conferma.'
     :'Apri questo link dal telefono e aggiungilo alla schermata Home dal menu del browser.';
   b.innerHTML=`<div class="card" style="background:var(--grad);color:#fff;border:0;display:flex;gap:14px;align-items:flex-start"><div style="font-size:34px;line-height:1">📲</div><div style="flex:1"><b style="font-size:18px">Installa l'app sul telefono</b><p style="margin:4px 0 10px">${steps} Da quel momento la trovi come icona tra le tue app.</p>
