@@ -1,6 +1,6 @@
 /* Service worker: l'app si apre anche con rete debole e si aggiorna da sola.
    Strategia "prima la rete": ogni apertura scarica la versione più recente, la copia salvata serve solo offline. */
-const CACHE='casiraghi600-v3.1.1';
+const CACHE='casiraghi600-v3.1.2';
 const SHELL=['./','./index.html','./js/supabase.js','./js/config.js','./js/backend.js','./manifest.webmanifest','./icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
