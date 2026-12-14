@@ -249,6 +249,13 @@ th{font-size:13px;color:var(--mut);font-weight:600}
     <div id="contacts"></div>
   </section>
 
+  <section id="v-sondaggi" class="hidden">
+    <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
+    <div class="bar"><h1 class="grow">Sondaggi</h1><button class="pri" id="newPoll">Nuovo sondaggio</button></div>
+    <p class="small mut">Votazioni consultive per raccogliere l'opinione dei condomini. Non sostituiscono le delibere dell'assemblea.</p>
+    <div id="polls"></div>
+  </section>
+
   <section id="v-privacy" class="hidden">
     <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
     <h1>Privacy</h1>
@@ -318,7 +325,7 @@ const unitLabel=p=>[p.scala?'Scala '+p.scala:'',p.piano!==''&&p.piano!=null?'Pia
 const safeId=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,120)||uid();
 
 /* ================= archivio dati ================= */
-const COLS=['people','share','notices','messages','readings','settings','acks','docs','tickets','spaces','bookings','contacts','pdata','adminlog','rtrash'];
+const COLS=['people','share','notices','messages','readings','settings','acks','docs','tickets','spaces','bookings','contacts','pdata','adminlog','rtrash','polls','votes'];
 const D={};for(const c of COLS)D[c]={};
 const loaded={};
 let db=null,assets=null,downloads=null,sampler=null,canImages=false,mode='loading';
@@ -346,7 +353,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.3.0';
+const APP_VERSION='3.4.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -474,8 +481,8 @@ function pickProfile(){
 }
 
 /* ================= navigazione ================= */
-const VIEWS=['bacheca','chat','letture','guasti','altro','documenti','prenotazioni','numeri','privacy','installa','anagrafica','archivio'];
-const NAVOF={documenti:'altro',prenotazioni:'altro',numeri:'altro',privacy:'altro',installa:'altro',anagrafica:'altro',archivio:'altro'};
+const VIEWS=['bacheca','chat','letture','guasti','altro','documenti','prenotazioni','numeri','privacy','installa','anagrafica','archivio','sondaggi'];
+const NAVOF={sondaggi:'altro',documenti:'altro',prenotazioni:'altro',numeri:'altro',privacy:'altro',installa:'altro',anagrafica:'altro',archivio:'altro'};
 let view='bacheca';
 function route(){const h0=location.hash.slice(1);if(/^acc-[a-z0-9]{6,12}$/i.test(h0)){if(mode==='db'||mode==='login'){location.reload();return}pendingCode=h0.slice(4);try{history.replaceState(null,'',location.pathname+location.search+'#bacheca')}catch(e){location.hash='bacheca'}}
   if(me()&&$('#modal').classList.contains('open'))closeModal();const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'bacheca';refresh(true)}
@@ -500,8 +507,8 @@ function refresh(force){
   $('#importBtn').classList.toggle('hidden',!isAdmin());
   $('#exportPeople').classList.toggle('hidden',!isAdmin());$('#newPerson').classList.toggle('hidden',!isAdmin());$('#wipeBtn').classList.toggle('hidden',!isAdmin());$('#inviteBtn').classList.toggle('hidden',!isAdmin());
   $('#newNotice').classList.toggle('hidden',!isStaff());
-  for(const b of ['#newDoc','#newSpace','#newContact'])$(b).classList.toggle('hidden',!isStaff());
-  drawInstall();drawNotices();drawChat();drawReadings();drawPeople();drawReminder();drawTickets();drawTiles();drawDocs();drawBooking();drawContacts();drawPrivacy();drawArchive();
+  for(const b of ['#newDoc','#newSpace','#newContact','#newPoll'])$(b).classList.toggle('hidden',!isStaff());
+  drawInstall();drawNotices();drawChat();drawReadings();drawPeople();drawReminder();drawTickets();drawTiles();drawDocs();drawBooking();drawContacts();drawPrivacy();drawArchive();drawPolls();
   if(me()&&!me().consentAt&&!$('#modal').classList.contains('open'))consentForm();
   autoRemind();migratePrivacy();
   if(force&&view!==lastView){window.scrollTo(0,0)}
@@ -630,6 +637,34 @@ const windowState=()=>{const s=settings();const t=localDay();if(s.start&&t<s.sta
 const windowText=()=>{const s=settings();const w=windowState();if(!s.start&&!s.end)return '';if(w==='before')return 'La raccolta apre il '+dayLabel(s.start)+(s.end?' e chiude il '+dayLabel(s.end):'')+'.';if(w==='after')return 'La raccolta si è chiusa il '+dayLabel(s.end)+'.';return 'Raccolta aperta'+(s.start?' dal '+dayLabel(s.start):'')+(s.end?' al '+dayLabel(s.end)+' compreso':'')+'.'};
 const readsOf=k=>Object.values(D.readings).filter(r=>r.unit===k).sort((a,b)=>a.period.localeCompare(b.period));
 function prevOf(k,period){const rs=readsOf(k).filter(r=>r.period<period);return {prev:rs[rs.length-1]||null,prev2:rs[rs.length-2]||null}}
+/* storico consumi: consumo di ogni periodo rispetto alla lettura precedente, grafico e avviso consumi anomali */
+function consumi(k){const rs=readsOf(k).filter(r=>!String(r.period).startsWith('_'));const out=[];
+  for(let i=0;i<rs.length;i++){const r=rs[i],p=rs[i-1];const c=num(r.cold),h=num(r.hot);
+    out.push({period:r.period,cold:c,hot:h,dc:p&&c!=null&&num(p.cold)!=null?+(c-num(p.cold)).toFixed(3):null,dh:p&&h!=null&&num(p.hot)!=null?+(h-num(p.hot)).toFixed(3):null,ts:r.ts})}
+  return out}
+function anomalie(list){const msgs=[];const last=list[list.length-1];if(!last)return msgs;
+  for(const [t,lab] of [['dc','fredda'],['dh','calda']]){const v=last[t];if(v==null)continue;
+    if(v<0){msgs.push(`Acqua ${lab}: l'ultima lettura è più bassa della precedente. Va controllata.`);continue}
+    const prev=list.slice(0,-1).map(x=>x[t]).filter(x=>x!=null&&x>=0);if(prev.length<1)continue;
+    const avg=prev.reduce((a,b)=>a+b,0)/prev.length;
+    if(avg>0&&v>avg*2&&v-avg>3)msgs.push(`Acqua ${lab}: consumo di ${fmtN(v)} m³ in ${perLabel(last.period).toLowerCase()}, più del doppio della media (${fmtN(+avg.toFixed(1))} m³). Potrebbe esserci una perdita.`)}
+  return msgs}
+function historyHtml(k){
+  const list=consumi(k);if(!list.length)return '<p class="mut">Nessuna lettura registrata.</p>';
+  const ch=list.filter(x=>x.dc!=null||x.dh!=null).slice(-8);
+  let chart='';
+  if(ch.length){const max=Math.max(1,...ch.map(x=>Math.max(x.dc||0,x.dh||0)));const W=Math.max(300,ch.length*70),H=170,bw=22;
+    chart=`<div class="scroll"><svg viewBox="0 0 ${W} ${H+40}" width="100%" style="max-width:${W}px;display:block" role="img" aria-label="Grafico dei consumi per periodo">
+    ${ch.map((x,i)=>{const cx=20+i*((W-40)/ch.length);const hc=Math.max(0,(x.dc||0))/max*H,hh=Math.max(0,(x.dh||0))/max*H;
+      return `<rect x="${cx}" y="${H-hc+10}" width="${bw}" height="${hc}" rx="4" fill="var(--cold)"><title>Fredda ${fmtN(x.dc)} m³</title></rect><rect x="${cx+bw+4}" y="${H-hh+10}" width="${bw}" height="${hh}" rx="4" fill="var(--hot)"><title>Calda ${fmtN(x.dh)} m³</title></rect>
+      <text x="${cx+bw+2}" y="${H+26}" text-anchor="middle" font-size="11" fill="var(--mut)">${esc(perLabel(x.period).slice(0,3)+' '+String(x.period).slice(2,4))}</text>
+      <text x="${cx+bw/2}" y="${H-hc+5}" text-anchor="middle" font-size="10" fill="var(--ink)">${x.dc!=null?fmtN(x.dc):''}</text><text x="${cx+bw*1.5+4}" y="${H-hh+5}" text-anchor="middle" font-size="10" fill="var(--ink)">${x.dh!=null?fmtN(x.dh):''}</text>`}).join('')}
+    </svg></div><p class="small mut"><span class="cold-t">■</span> fredda · <span class="hot-t">■</span> calda · consumo in m³ rispetto alla lettura precedente</p>`}
+  const an=anomalie(list);
+  return `${an.map(m=>`<div class="alert warn">⚠ ${esc(m)}</div>`).join('')}${chart}
+  <div class="scroll"><table><thead><tr><th>Periodo</th><th>Fredda m³</th><th>Consumo</th><th>Calda m³</th><th>Consumo</th></tr></thead><tbody>${list.slice().reverse().map(x=>`<tr><td>${esc(perLabel(x.period))}</td><td class="cold-t">${fmtN(x.cold)}</td><td>${x.dc!=null?fmtN(x.dc):'–'}</td><td class="hot-t">${fmtN(x.hot)}</td><td>${x.dh!=null?fmtN(x.dh):'–'}</td></tr>`).join('')}</tbody></table></div>`}
+function historyModal(k){if(!isAdmin())return;const ps=units().find(x=>x.key===k);openModal(`<h2>Storico consumi · unità ${esc(k)}</h2><p class="small mut">${esc((ps?.people||[]).map(([,p])=>pname(p)).join(', '))}</p>${historyHtml(k)}<div class="actions"><button class="pri" data-close>Chiudi</button></div>`)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-hist]');if(t){e.preventDefault();historyModal(t.dataset.hist)}});
 function checks(k,period,cold,hot){
   const {prev,prev2}=prevOf(k,period);const out=[];
   for(const [t,v,lab,lim] of [['cold',cold,'fredda',80],['hot',hot,'calda',40]]){
@@ -663,7 +698,7 @@ function drawReadings(){
     ${r&&r.flags&&r.flags.length?`<div class="alert warn">Segnalazioni: ${r.flags.map(esc).join(' ')}</div>`:''}
     ${r?`<div class="alert ok">Lettura inviata il ${esc(fmtTime(r.ts))} da ${esc(pname(D.people[r.by]))}.</div>`:''}
     <div class="bar" style="margin-top:12px"><button class="pri" id="doReading" ${ws!=='open'&&!isAdmin()?'disabled':''}>${r?'Correggi lettura':'Invia autolettura'}</button>${r&&(ws==='open'||isAdmin())?'<button class="ghost" id="delReading">Elimina lettura</button>':''}${ws!=='open'&&!isAdmin()?'<span class="small mut">Fuori dal periodo di raccolta non si possono inviare letture.</span>':''}</div>
-    ${readsOf(k).length?`<h2>Storico della tua unità</h2><div class="scroll"><table><thead><tr><th>Periodo</th><th>Fredda m³</th><th>Calda m³</th><th>Data invio</th></tr></thead><tbody>${readsOf(k).slice().reverse().map(x=>`<tr><td>${esc(perLabel(x.period))}</td><td class="cold-t">${fmtN(num(x.cold))}</td><td class="hot-t">${fmtN(num(x.hot))}</td><td>${esc(fmtTime(x.ts))}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+    ${readsOf(k).length?'<h2>Storico consumi della tua unità</h2>'+historyHtml(k):''}`;
   } else if(u){mine='<p class="mut">Il tuo profilo non è collegato a un\'unità immobiliare: qui sotto vedi la situazione di tutte le unità.</p>'}
   $('#myReading').innerHTML=mine;
   if(!isStaff()){$('#adminReadings').innerHTML='';return}
@@ -679,7 +714,8 @@ function drawReadings(){
   <div class="bar">${isAdmin()?'<button class="pri sm" id="remind">Sollecita chi manca</button><button class="sea sm" id="period">Imposta periodo</button><button class="sea sm" id="metersBtn">Unità con contatori</button>':''}${isAdmin()?'<button class="ghost sm" id="exportR">Esporta CSV</button>':'<span class="small mut">🔒 Valori e foto delle letture sono visibili solo all\'amministratore.</span>'}</div>
   <div class="scroll"><table class="stack"><thead><tr><th>Unità</th><th>Condomini</th><th>Fredda</th><th>Calda</th><th>Foto</th><th>Stato</th></tr></thead><tbody>
   ${rows.map(({x,r,prev})=>{const pc=prev?num(prev.cold):null,ph=prev?num(prev.hot):null;const c=r?num(r.cold):null,h=r?num(r.hot):null;
-    return `<tr><td><b>${esc(x.scala?x.scala+'/':'')}${esc(x.interno||x.key)}</b><br><span class="small mut">${x.piano!==''&&x.piano!=null?'Piano '+esc(x.piano):''}</span></td>
+    const an=isAdmin()?anomalie(consumi(x.key)):[];
+    return `<tr><td>${isAdmin()?`<a href="#" data-hist="${esc(x.key)}" title="Storico consumi"><b>${esc(x.scala?x.scala+'/':'')}${esc(x.interno||x.key)}</b> 📈</a>${an.length?' <span class="tag warn" title="'+esc(an.join(' '))+'">consumo anomalo</span>':''}`:`<b>${esc(x.scala?x.scala+'/':'')}${esc(x.interno||x.key)}</b>`}<br><span class="small mut">${x.piano!==''&&x.piano!=null?'Piano '+esc(x.piano):''}</span></td>
     <td>${x.people.map(([,p])=>esc(pname(p))).join('<br>')}</td>
     <td class="cold-t">${r&&!isAdmin()?'🔒':r?fmtN(c)+(pc!=null&&c!=null?'<br><span class="small">+'+fmtN(c-pc)+' m³</span>':''):'–'}</td>
     <td class="hot-t">${r&&!isAdmin()?'🔒':r?fmtN(h)+(ph!=null&&h!=null?'<br><span class="small">+'+fmtN(h-ph)+' m³</span>':''):'–'}</td>
@@ -1022,10 +1058,53 @@ function ticketUpdate(id){
 /* ================= altro ================= */
 function drawTiles(){
   if(view!=='altro')return;
-  const T=[['profilo','👤','Il mio profilo','Privacy dei tuoi recapiti'],['numeri','☎','Numeri utili e fornitori','Chiama o segnala via email'],['documenti','📁','Documenti','Regolamento, verbali, bilanci'],['prenotazioni','📅','Spazi comuni','Prenota sala e spazi'],['anagrafica','👥','Anagrafica',isStaff()?'Condomini e recapiti':'Elenco condomini'],['privacy','🔒','Privacy','Informativa e consenso']];
+  const T=[['profilo','👤','Il mio profilo','Privacy dei tuoi recapiti'],['numeri','☎','Numeri utili e fornitori','Chiama o segnala via email'],['documenti','📁','Documenti','Regolamento, verbali, bilanci'],['prenotazioni','📅','Spazi comuni','Prenota sala e spazi'],['sondaggi','🗳','Sondaggi',openPolls()?openPolls()+' aperti: vota ora':'Votazioni consultive'],['anagrafica','👥','Anagrafica',isStaff()?'Condomini e recapiti':'Elenco condomini'],['privacy','🔒','Privacy','Informativa e consenso']];
   if(isAdmin())T.push(['archivio','🗄','Archivio','Tutti i dati con data e ora'],['impostazioni','⚙','Impostazioni','Nome, indirizzo, email']);
   $('#tiles').innerHTML=T.map(([h,i,t,d])=>(h==='impostazioni'?`<a class="tile" href="#" data-settings="1">`:h==='profilo'?`<a class="tile" href="#" data-profile="1">`:`<a class="tile" href="#${h}">`)+`<i>${i}</i><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join('');
 }
+
+/* ================= sondaggi ================= */
+let PRES={},presAt=0,presKey='';
+const pollOpen=p=>!p.closed&&!p.deletedAt&&(!p.closesAt||p.closesAt>=localDay());
+const openPolls=()=>Object.entries(D.polls).filter(([id,p])=>pollOpen(p)&&!D.votes[id+'~'+meId]).length;
+function loadPres(force){const key=Object.keys(D.votes).length+'|'+Object.keys(D.polls).length;if(mode!=='db'){PRES=localResults();return}
+  if(!force&&key===presKey&&Date.now()-presAt<30000)return;presKey=key;presAt=Date.now();
+  window.BACKEND.rpc('poll_results').then(r=>{PRES=r||{};drawPolls(true)}).catch(()=>{})}
+function localResults(){const o={};for(const v of Object.values(D.votes)){const r=o[v.poll]=o[v.poll]||{voters:0,counts:{}};r.voters++;for(const c of v.choice||[])r.counts[c]=(r.counts[c]||0)+1}return o}
+function drawPolls(fromLoad){
+  if(view!=='sondaggi')return;if(!fromLoad)loadPres();
+  const tot=Object.values(D.people).filter(p=>p.ruolo!=='amministratore').length;
+  const list=Object.entries(D.polls).filter(([,p])=>!p.deletedAt).sort((a,b)=>(pollOpen(b[1])-pollOpen(a[1]))||String(b[1].ts).localeCompare(String(a[1].ts)));
+  $('#polls').innerHTML=list.length?list.map(([id,p])=>{const open=pollOpen(p);const mine=D.votes[id+'~'+meId];const res=PRES[id]||{voters:0,counts:{}};const showRes=!open||mine||isStaff();
+    return `<div class="card"><div class="meta"><span class="tag ${open?'ok':''}">${open?'Aperto':'Chiuso'}</span>${p.closesAt?' · '+(open?'si chiude il ':'chiuso il ')+esc(dayLabel(p.closesAt)):''} · di ${esc(pname(D.people[p.by]))}</div>
+    <h2 style="margin:6px 0">${esc(p.title)}</h2>${p.desc?`<p>${esc(p.desc)}</p>`:''}
+    ${open&&me()&&me().ruolo!=='amministratore'?`<form data-voteform="${esc(id)}">${(p.options||[]).map((o,i)=>`<label class="check" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="${p.multi?'checkbox':'radio'}" name="v_${esc(id)}" value="${i}" ${mine&&(mine.choice||[]).includes(String(i))?'checked':''}> ${esc(o)}</label>`).join('')}
+      <div class="bar"><button class="pri sm" type="submit">${mine?'Cambia voto':'Vota'}</button>${mine?`<span class="small mut">Hai votato il ${esc(fmtTime(mine.ts))}</span>`:''}</div></form>`:''}
+    ${showRes?`<div style="margin-top:10px">${(p.options||[]).map((o,i)=>{const n=res.counts[String(i)]||0;const pc=res.voters?Math.round(n/res.voters*100):0;return `<div class="small" style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${esc(o)}</span><b>${n} (${pc}%)</b></div><div class="prog"><i style="width:${pc}%"></i></div></div>`}).join('')}<p class="small mut">Hanno votato ${res.voters} condomini su ${tot}. Il voto è riservato: nessuno vede le scelte dei singoli${isAdmin()?', salvo l\'amministratore':''}.</p></div>`:'<p class="small mut">I risultati si vedono dopo aver votato.</p>'}
+    ${isStaff()?`<div class="bar">${open?`<button class="ghost sm" data-pollclose="${esc(id)}">Chiudi sondaggio</button>`:''}<button class="ghost sm" data-polldel="${esc(id)}">Elimina</button></div>`:''}</div>`}).join(''):'<div class="empty">Nessun sondaggio.</div>';
+}
+function pollForm(){
+  openModal(`<h2>Nuovo sondaggio</h2><form id="pof"><div class="field"><label for="poT">Domanda</label><input id="poT" required placeholder="es. Quale preventivo preferite per la tinteggiatura?"></div>
+  <div class="field"><label for="poD">Descrizione (facoltativa)</label><textarea id="poD" rows="2"></textarea></div>
+  <div class="field"><label for="poO">Opzioni, una per riga</label><textarea id="poO" rows="4" required placeholder="Preventivo A
+Preventivo B
+Nessuno dei due"></textarea></div>
+  <div class="row"><div class="field"><label for="poC">Si chiude il</label><input id="poC" type="date"></div><div class="field"><label class="check" style="margin-top:30px"><input type="checkbox" id="poM"> Più risposte possibili</label></div></div>
+  <div id="poE"></div><div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Pubblica</button></div></form>`);
+  $('#pof').addEventListener('submit',async e=>{e.preventDefault();const opts=$('#poO').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(opts.length<2)return $('#poE').innerHTML='<div class="alert err">Servono almeno due opzioni.</div>';
+    const id='q-'+uid();const t=$('#poT').value.trim();
+    await put('polls',id,{title:t,desc:$('#poD').value.trim(),options:opts,multi:$('#poM').checked,closesAt:$('#poC').value,by:meId,ts:new Date().toISOString()});
+    await put('notices','n-'+uid(),{title:'Nuovo sondaggio: '+t,body:'È aperto un sondaggio consultivo'+($('#poC').value?' fino al '+dayLabel($('#poC').value):'')+'. Vota dalla sezione Altro › Sondaggi.',cat:'avviso',pin:false,ack:false,author:meId,ts:new Date().toISOString(),att:[]});
+    closeModal();location.hash='sondaggi'});
+}
+document.addEventListener('submit',async e=>{const f=e.target.closest('[data-voteform]');if(!f)return;e.preventDefault();const id=f.dataset.voteform;
+  const choice=[...f.querySelectorAll('input:checked')].map(x=>x.value);if(!choice.length)return;
+  try{await put('votes',id+'~'+meId,{poll:id,person:meId,choice,ts:new Date().toISOString()});loadPres(true)}catch(x){openModal(`<h2>Voto non registrato</h2><div class="alert err">${esc(x.message)}</div><div class="actions"><button class="pri" data-close>Ok</button></div>`)}});
+document.addEventListener('click',async e=>{const c=e.target.closest('[data-pollclose]'),d=e.target.closest('[data-polldel]');
+  if(c){const p=D.polls[c.dataset.pollclose];if(p)await put('polls',c.dataset.pollclose,{...p,closed:true})}
+  if(d){const p=D.polls[d.dataset.polldel];if(p&&confirmDel(d))await put('polls',d.dataset.polldel,{...p,deletedAt:new Date().toISOString()})}});
+const confirmDel=b=>{if(b.dataset.sure)return true;b.dataset.sure='1';b.textContent='Tocca di nuovo per eliminare';setTimeout(()=>{delete b.dataset.sure;b.textContent='Elimina'},4000);return false};
 
 /* ================= documenti ================= */
 const DCATS=['Regolamento','Verbali assemblea','Bilanci e rendiconti','Assicurazione','Contratti e manutenzioni','Comunicazioni','Altro'];
@@ -1153,8 +1232,10 @@ function settingsForm(){
   <div class="field"><label for="stM">Email dell'amministratore (in copia alle segnalazioni)</label><input id="stM" type="email" value="${esc(adminMail())}"></div>
   <div class="field"><label for="stE">Email di raccolta del file letture</label><input id="stE" type="email" value="${esc(s.email||DEFAULT_EMAIL)}"></div>
   <div class="field"><label for="stU">La tua unità, se sei anche condomino (per inviare le tue letture)</label><select id="stU"><option value="">Nessuna</option>${[...new Set(Object.values(D.people).map(p=>p.codice).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'it',{numeric:true})).map(c=>`<option value="${esc(c)}" ${String(s.adminUnit||'')===String(c)?'selected':''}>${esc(c)} · ${esc(Object.values(D.people).filter(p=>p.codice===c).map(pname).join(', '))}</option>`).join('')}</select></div>
-  <p class="small mut">Versione app ${APP_VERSION}</p><div class="bar"><button type="button" class="ghost sm" id="chgPin">Cambia password amministratore</button><button type="button" class="ghost sm" id="lockBtn">Esci da questo dispositivo</button></div>
+  <p class="small mut">Ogni lunedì l'app invia il backup completo dell'archivio a ${esc(s.adminEmail||DEFAULT_EMAIL)}${s.lastBackup?' · ultimo backup: '+esc(fmtTime(s.lastBackup)):''}.</p>
+  <p class="small mut">Versione app ${APP_VERSION}</p><div class="bar"><button type="button" class="ghost sm" id="bkNow">Backup ora via email</button><button type="button" class="ghost sm" id="chgPin">Cambia password amministratore</button><button type="button" class="ghost sm" id="lockBtn">Esci da questo dispositivo</button></div>
   <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#bkNow')?.addEventListener('click',async e=>{e.target.disabled=true;try{await window.BACKEND.rpc('run_job',{action:'backup'});e.target.textContent='Backup avviato: controlla la posta'}catch(x){e.target.textContent=x.message}});
   $('#stf').addEventListener('submit',async e=>{e.preventDefault();await put('settings','app',{...settings(),name:$('#stN').value.trim()||'Casiraghi 600',address:$('#stA').value.trim(),adminEmail:$('#stM').value.trim(),email:$('#stE').value.trim()||DEFAULT_EMAIL,adminUnit:$('#stU').value});closeModal()});
 }
 
@@ -1203,8 +1284,10 @@ function sendFileForm(){
   <p><b>1.</b> Scarica il file CSV delle letture.</p><div class="bar"><button class="sea" id="sfDl">Scarica autoletture-${esc(P)}.csv</button></div>
   <p><b>2.</b> Apri l'email già compilata e allega il file scaricato.</p><div class="bar"><a class="att" href="${esc(mail)}" target="_blank" rel="noopener" style="font-weight:600">✉ Apri email a ${esc(to)}</a></div>
   <p class="small mut">Se l'email non si apre, scrivi a <b>${esc(to)}</b> con oggetto: ${esc(subj)}</p>
+  ${mode==='db'?`<div class="card" style="border:2px solid var(--sea)"><b>Oppure lascia fare all'app</b><p class="small">Il giorno dopo la chiusura della raccolta l'app invia da sola il file a ${esc(to)}${s.autoSentFor===P?' (già inviato per questo periodo)':''}. Puoi anche inviarlo subito.</p><div class="bar"><button class="sea sm" id="sfAuto">Invia ora via email</button></div><div id="sfAutoE"></div></div>`:''}
   <div class="actions"><button class="ghost" data-close>Chiudi</button><button class="pri" id="sfDone">Segna come inviato</button></div>`);
   $('#sfDl').addEventListener('click',exportReadings);
+  $('#sfAuto')?.addEventListener('click',async e=>{e.target.disabled=true;try{await window.BACKEND.rpc('run_job',{action:'send_readings'});$('#sfAutoE').innerHTML='<div class="alert ok">Invio avviato: tra un minuto controlla la posta. L\'esito compare anche in Archivio.</div>'}catch(x){$('#sfAutoE').innerHTML=`<div class="alert err">${esc(x.message)}</div>`;e.target.disabled=false}});
   $('#sfDone').addEventListener('click',async()=>{await put('settings','app',{...settings(),sentAt:new Date().toISOString(),sentFor:P});alog('Invio file letture','File letture '+perLabel(P)+' segnato come inviato a '+to);closeModal()});
 }
 function exportReadings(){
@@ -1233,11 +1316,15 @@ function drawPeople(){
     const rows=[c.tel&&'Tel. '+tel(c.tel),c.cell&&'Cell. '+tel(c.cell),c.email&&'Email '+esc(c.email),c.pec&&'PEC '+esc(c.pec),c.mill&&'Millesimi '+esc(c.mill)].filter(Boolean);
     return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(initials(p))}</span><div style="flex:1"><b>${esc(pname(p))}</b> ${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo])}</span>`:''}<br><span class="small mut">${esc([titOf(id,p),unitLabel(p)].filter(Boolean).join(' · ')||'Amministrazione')}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${isAdmin()?`<button class="ghost sm" data-editperson="${esc(id)}">Modifica</button>`:''}${id!==meId?`<button class="ghost sm" data-dm="${esc(id)}">Scrivi</button>`:''}</div></div>
     ${rows.length?`<div class="small" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px">${rows.map(r=>`<span>${r}</span>`).join('')}</div>`:(id===meId||p.ruolo==='amministratore'?'':'<div class="small mut" style="margin-top:6px">🔒 Recapiti riservati</div>')}
+    ${isAdmin()&&p.ruolo!=='amministratore'?`<div class="small" style="margin-top:6px">${inviteState(id,p)}</div>`:''}
     ${isAdmin()?`<div class="small mut" style="margin-top:6px">Condivisione scelta dal condomino: ${esc(VIS[sh.vis||'nessuno'])}${p.consentAt?' · informativa letta il '+esc(fmtTime(p.consentAt)):' · informativa non ancora letta'}</div>`:''}
     ${isAdmin()&&id!==meId?`<div class="row" style="margin-top:8px;align-items:center"><select data-role="${esc(id)}" aria-label="Ruolo" style="max-width:220px">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${(p.ruolo||'condomino')===k?'selected':''}>${v}</option>`).join('')}</select><span></span></div>`:''}</div>`};
   let html=admins.filter(([id,p])=>match(id,p)).map(([id,p])=>card(id,p)).join('');
   for(const x of us){const ps=x.people.filter(([id,p])=>match(id,p));if(!ps.length)continue;html+=`<h2 style="font-size:16px;margin:16px 0 8px">${x.scala?'Scala '+esc(x.scala)+' · ':''}${x.interno?'Interno '+esc(x.interno):'Unità '+esc(x.key)}${x.piano!==''&&x.piano!=null?' · Piano '+esc(x.piano):''}</h2>`+ps.map(([id,p])=>card(id,p)).join('')}
-  const note=isAdmin()?'<p class="small mut">Vedi tutti i dati perché sei l\'amministratore. Gli altri vedono solo i recapiti che ogni condomino ha scelto di condividere in "Il mio profilo".</p>':'<p class="small mut">🔒 I dati personali sono riservati: vedi solo i recapiti che i condomini hanno autorizzato a condividere.</p>';
+  loadDinfo();
+  const inv=isAdmin()?(()=>{const ps=Object.entries(D.people).filter(([,p])=>p.ruolo!=='amministratore');const inApp=ps.filter(([id])=>DINFO[id]?.n).length;const invited=ps.filter(([id,p])=>p.invitedAt&&!DINFO[id]?.n).length;
+    return `<div class="stat"><div><b>${inApp}/${ps.length}</b>nell'app</div><div><b>${invited}</b>invitati, non entrati</div><div><b>${ps.length-inApp-invited}</b>da invitare</div></div>`})():'';
+  const note=inv+(isAdmin()?'<p class="small mut">Vedi tutti i dati perché sei l\'amministratore. Gli altri vedono solo i recapiti che ogni condomino ha scelto di condividere in "Il mio profilo".</p>':'<p class="small mut">🔒 I dati personali sono riservati: vedi solo i recapiti che i condomini hanno autorizzato a condividere.</p>');
   $('#people').innerHTML=note+(html||'<div class="empty">Nessun risultato.</div>');
 }
 /* scheda anagrafica: modifica o nuovo condomino (solo amministratore) */
@@ -1265,6 +1352,13 @@ function personForm(id){
     catch(err){$('#pfE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-editperson]');if(t)personForm(t.dataset.editperson)});
+/* stato degli inviti: invitato, entrato nell'app, mai entrato */
+let DINFO={},dinfoAt=0;
+function loadDinfo(){if(mode!=='db'||!isAdmin()||Date.now()-dinfoAt<60000)return;dinfoAt=Date.now();window.BACKEND.rpc('devices_info').then(d=>{DINFO=d||{};drawPeople()}).catch(()=>{})}
+function inviteState(id,p){const d=DINFO[id];
+  if(d&&d.n)return `<span class="tag ok">📱 Nell'app</span> <span class="mut">${d.n>1?d.n+' dispositivi · ':''}ultimo accesso con il link ${esc(fmtTime(d.last))}</span>`;
+  if(p.invitedAt)return `<span class="tag warn">📨 Invitato il ${esc(fmtTime(p.invitedAt))}</span> <span class="mut">non ancora entrato</span>`;
+  return `<span class="tag">Non ancora invitato</span>`}
 function profileForm(){
   const u=me();if(!u)return loginScreen();const sh=shareOf(meId);
   openModal(`<h2>Il mio profilo</h2><p><b>${esc(pname(u))}</b><br><span class="small mut">${esc([u.titolo,unitLabel(u)].filter(Boolean).join(' · '))}</span></p>
@@ -1493,6 +1587,7 @@ $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.targe
 $('#wSample').addEventListener('click',seedSample);
 $('#exportPeople').addEventListener('click',exportPeople);
 $('#newPerson').addEventListener('click',()=>personForm(null));
+$('#newPoll').addEventListener('click',pollForm);
 $('#wipeBtn').addEventListener('click',()=>{const tot=COLS.reduce((n,c)=>n+Object.keys(D[c]).length,0);
   openModal(`<h2>Svuotare l'archivio?</h2><p>Vengono eliminati <b>tutti</b> i dati dell'app: anagrafica, avvisi, messaggi, letture e impostazioni (${tot} elementi). Le foto già caricate restano nello spazio file ma non saranno più collegate. L'operazione non si può annullare.</p><p class="small mut">Serve per esempio a togliere i dati di prova prima di importare l'anagrafica vera.</p><div class="field"><label for="wipeTxt">Per confermare scrivi SVUOTA</label><input id="wipeTxt" autocomplete="off"></div><div id="wipeS"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="wipeGo" disabled>Elimina tutto</button></div>`);
   $('#wipeTxt').addEventListener('input',e=>{$('#wipeGo').disabled=e.target.value.trim().toUpperCase()!=='SVUOTA'});

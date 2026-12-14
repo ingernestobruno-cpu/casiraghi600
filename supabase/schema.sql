@@ -35,11 +35,12 @@ create table if not exists public.docs(
   data       jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
   updated_by uuid default auth.uid(),
-  primary key (col, id),
-  constraint docs_col_ok check (col in (
-    'people','share','notices','messages','readings','settings','acks','docs',
-    'tickets','spaces','bookings','contacts','pdata','adminlog','rtrash'))
+  primary key (col, id)
 );
+alter table public.docs drop constraint if exists docs_col_ok;
+alter table public.docs add constraint docs_col_ok check (col in (
+  'people','share','notices','messages','readings','settings','acks','docs',
+  'tickets','spaces','bookings','contacts','pdata','adminlog','rtrash','polls','votes'));
 
 alter table public.app_config     enable row level security;
 alter table public.members        enable row level security;
@@ -115,8 +116,10 @@ begin
   r := private.my_role();
   if r = 'amministratore' then return true; end if;
   case c
-    when 'people','notices','acks','settings','docs','tickets','spaces','bookings','contacts' then
+    when 'people','notices','acks','settings','docs','tickets','spaces','bookings','contacts','polls' then
       return true;
+    when 'votes' then
+      return d->>'person' = pid;   -- il voto di ciascuno lo vede solo lui (e l'amministratore)
     when 'share' then
       sh_vis := d->>'vis';
       return i = pid or sh_vis = 'tutti' or (sh_vis = 'consiglieri' and r = 'consigliere');
@@ -138,8 +141,13 @@ begin
   if r = 'amministratore' then return true; end if;
   case c
     when 'people','share' then return i = pid;
-    when 'notices','docs' then return r = 'consigliere';
+    when 'notices','docs','polls' then return r = 'consigliere';
     when 'acks' then return d->>'person' = pid;
+    when 'votes' then
+      return d->>'person' = pid and i = (d->>'poll') || '~' || pid
+        and exists (select 1 from public.docs p where p.col = 'polls' and p.id = d->>'poll'
+                    and coalesce((p.data->>'closed')::boolean, false) = false
+                    and (coalesce(p.data->>'closesAt','') = '' or p.data->>'closesAt' >= to_char(now() at time zone 'Europe/Rome','YYYY-MM-DD')));
     when 'messages' then
       return d->>'from' = pid and (d->>'ch' = 'generale' or private.in_dm(d->>'ch', pid));
     when 'readings' then
@@ -160,7 +168,7 @@ begin
   r := private.my_role();
   if r = 'amministratore' then return not (c = 'people' and i = 'p-amministrazione'); end if;
   case c
-    when 'notices','docs','tickets','bookings' then return r = 'consigliere' or d->>'by' = pid;
+    when 'notices','docs','tickets','bookings','polls' then return r = 'consigliere' or d->>'by' = pid;
     when 'messages' then return d->>'from' = pid;
     when 'acks' then return d->>'person' = pid;
     when 'readings' then return d->>'unit' = private.my_unit();
@@ -285,6 +293,29 @@ begin
     from public.docs where col = 'readings'), '[]'::jsonb);
 end $$;
 
+-- risultati dei sondaggi: solo i conteggi, senza dire chi ha votato cosa
+create or replace function public.poll_results() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if private.my_pid() is null then return '{}'::jsonb; end if;
+  return coalesce((select jsonb_object_agg(poll, jsonb_build_object('voters', voters, 'counts', counts)) from (
+    select t1.poll, t1.voters, coalesce((select jsonb_object_agg(x.o, x.n) from (
+              select c.value as o, count(*) as n from public.docs v2, jsonb_array_elements_text(coalesce(v2.data->'choice','[]'::jsonb)) c
+              where v2.col = 'votes' and v2.data->>'poll' = t1.poll group by c.value) x), '{}'::jsonb) as counts
+    from (select v.data->>'poll' as poll, count(*) as voters from public.docs v where v.col = 'votes' group by v.data->>'poll') t1) t), '{}'::jsonb);
+end $$;
+
+-- stato degli inviti: telefoni collegati e ultimo accesso con il link (solo amministratore)
+create or replace function public.devices_info() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_admin() then return '{}'::jsonb; end if;
+  return coalesce((select jsonb_object_agg(person_id, jsonb_build_object('n', n, 'last', last)) from
+    (select person_id, count(*) n, max(created_at) last from public.members group by person_id) t), '{}'::jsonb);
+end $$;
+revoke execute on function public.devices_info() from public, anon;
+grant execute on function public.devices_info() to authenticated;
+
 -- elenco dispositivi collegati (solo amministratore)
 create or replace function public.devices_count() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -295,9 +326,9 @@ begin
 end $$;
 
 revoke execute on function public.whoami(), public.claim_code(text), public.claim_admin(),
-  public.revoke_person(text), public.readings_status(), public.devices_count() from public, anon;
+  public.revoke_person(text), public.readings_status(), public.devices_count(), public.poll_results() from public, anon;
 grant execute on function public.whoami(), public.claim_code(text), public.claim_admin(),
-  public.revoke_person(text), public.readings_status(), public.devices_count() to authenticated;
+  public.revoke_person(text), public.readings_status(), public.devices_count(), public.poll_results() to authenticated;
 
 -- ---------- aggiornamenti in tempo reale ----------
 do $$ begin

@@ -26,6 +26,8 @@ guasti, documenti, prenotazione spazi, numeri utili, anagrafica, archivio e priv
 | `supabase/schema.sql` | tabelle, permessi e spazio file: si esegue una volta nel SQL Editor di Supabase |
 | `supabase/push.sql` | notifiche sul telefono (le chiavi segrete si inseriscono a parte, mai qui) |
 | `supabase/functions/notify/` | funzione Supabase che invia le notifiche (verifica JWT disattivata, protetta da `notify_secret`) |
+| `supabase/jobs.sql` | lavoro automatico di ogni mattina (pg_cron) |
+| `supabase/functions/jobs/` | funzione Supabase per email del file letture, promemoria e backup settimanale (email con Resend, chiave `resend_key` in `app_config`) |
 
 ## Impostazioni Supabase necessarie
 1. Progetto nella regione **Central EU (Frankfurt)**.
@@ -40,6 +42,12 @@ Nel pannello DNS di studioingegneriabruno.it: record **CNAME** `casiraghi600` �
 Non caricare mai in questo archivio l'anagrafica reale o altri dati personali.
 
 ## Versioni
+- 3.4.0 — sondaggi consultivi, storico consumi con grafico e avviso anomalie, stato inviti in Anagrafica, invio automatico del file letture a fine raccolta, promemoria solo a chi manca, backup settimanale via email.
+- 3.3.0 — pulsante Modifica su ogni condomino e Nuovo condomino.
+- 3.2.1 — data dei documenti e ordine cronologico.
+- 3.2.0 — rinomina allegati dei documenti.
+- 3.1.2 — l'app si aggiorna da sola anche sul telefono.
+- 3.1.1 — percentuale di comproprietà visibile solo all'amministratore.
 - 3.1.0 — notifiche sul telefono per nuovi messaggi, documenti e avvisi in bacheca.
 - 3.0.3 — l'amministratore che è anche condomino invia le letture della sua unità (Impostazioni › La tua unità).
 - 3.0.2 — su iPhone l'icona della schermata Home entra da sola con il codice personale.
