@@ -42,6 +42,7 @@ Nel pannello DNS di studioingegneriabruno.it: record **CNAME** `casiraghi600` �
 Non caricare mai in questo archivio l'anagrafica reale o altri dati personali.
 
 ## Versioni
+- 3.5.0 — guasti: pulsante "Invia all'amministratore" (email all'amministratore di condominio) e copia a lui nelle segnalazioni ai fornitori; email impostabile solo dall'amministratore dell'app.
 - 3.4.0 — sondaggi consultivi, storico consumi con grafico e avviso anomalie, stato inviti in Anagrafica, invio automatico del file letture a fine raccolta, promemoria solo a chi manca, backup settimanale via email.
 - 3.3.0 — pulsante Modifica su ogni condomino e Nuovo condomino.
 - 3.2.1 — data dei documenti e ordine cronologico.

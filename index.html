@@ -353,7 +353,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.4.0';
+const APP_VERSION='3.5.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -1030,7 +1030,7 @@ function drawTickets(){
   $('#tickets').innerHTML=list.length?list.map(([id,t])=>`<article class="card"><div class="meta"><span class="tag ${TK[t.status]?.[1]||''}">${esc(TK[t.status]?.[0]||t.status)}</span> · ${esc(t.place||'')} · ${esc(fmtTime(t.ts))} · ${esc(pname(D.people[t.by]))}</div>
     <h2 style="margin:6px 0">${esc(t.title)}</h2><div style="white-space:pre-wrap">${esc(t.desc||'')}</div>${attHtml(t.att)}
     ${(t.log||[]).length?`<div style="margin-top:10px;border-left:3px solid var(--line);padding-left:10px">${t.log.map(l=>`<div class="small"><b>${esc(fmtTime(l.ts))}</b> · ${esc(pname(D.people[l.by]))}${l.status?' · <span class="tag '+(TK[l.status]?.[1]||'')+'">'+esc(TK[l.status]?.[0]||'')+'</span>':''}<br>${esc(l.text||'')}</div>`).join('')}</div>`:''}
-    ${isStaff()?`<div class="actions"><button class="ghost sm" data-tkupd="${esc(id)}">Aggiorna stato</button></div>`:''}</article>`).join(''):'<div class="empty">Nessuna segnalazione.</div>';
+    ${isStaff()||t.by===meId?`<div class="actions"><button class="ghost sm" data-tkmail="${esc(id)}">✉ Invia all'amministratore</button>${isStaff()?`<button class="ghost sm" data-tkupd="${esc(id)}">Aggiorna stato</button>`:''}</div>`:''}</article>`).join(''):'<div class="empty">Nessuna segnalazione.</div>';
 }
 const PLACES=['Ascensore','Scale e pianerottoli','Ingresso e portone','Luci comuni','Cortile e aree esterne','Box e cantine','Tetto e facciata','Impianto idrico','Riscaldamento','Altro'];
 function ticketForm(){
@@ -1041,7 +1041,7 @@ function ticketForm(){
   <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Invia segnalazione</button></div></form>`);
   $('#tf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
     try{const att=[];for(const f of $('#tFile').files)att.push(await storeFile(f));
-      await put('tickets','t-'+uid(),{title:$('#tTitle').value.trim(),place:$('#tPlace').value,desc:$('#tDesc').value.trim(),att,by:meId,ts:new Date().toISOString(),status:'aperta',log:[]});closeModal()}
+      const tid='t-'+uid();await put('tickets',tid,{title:$('#tTitle').value.trim(),place:$('#tPlace').value,desc:$('#tDesc').value.trim(),att,by:meId,ts:new Date().toISOString(),status:'aperta',log:[]});ticketMail(tid,true)}
     catch(err){$('#tErr').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
 }
 function ticketUpdate(id){
@@ -1177,11 +1177,27 @@ function spaceForm(){
 /* ================= numeri utili ================= */
 const CCATS=['Amministratore','Ascensore','Idraulico','Elettricista','Pulizie','Portineria','Giardiniere','Caldaia e riscaldamento','Fornitore acqua','Fornitore gas','Fornitore luce','Spurghi','Fabbro','Antincendio','Altro'];
 const adminMail=()=>{const s=settings();return s.adminEmail||s.email||DEFAULT_EMAIL};
+const condoMail=()=>settings().condoEmail||adminMail();
+/* invio di una segnalazione all'amministratore di condominio: email già compilata dal telefono di chi segnala */
+function ticketMail(id,justCreated){
+  const t=D.tickets[id];if(!t)return closeModal();const s=settings();const u=D.people[t.by]||me();const to=condoMail();
+  const cell=shareOf(t.by).cell||D.pdata[t.by]?.cell;
+  const subj='Segnalazione guasto '+(s.name||'Casiraghi 600')+': '+t.title;
+  const body=`Gentile amministratore,\n\nsegnalo un guasto presso il condominio ${s.name||'Casiraghi 600'}, ${s.address||DEFAULT_ADDRESS}.\n\nProblema: ${t.title}\nLuogo: ${t.place||''}\n${t.desc?'Dettagli: '+t.desc+'\n':''}${(t.att||[]).length?'Foto: '+t.att.length+' nella segnalazione sull\'app del condominio (sezione Guasti).\n':''}\nSegnalato da: ${pname(u)}${u?.codice?' (unità '+u.codice+')':''}${cell?', cell. '+cell:''}\nData: ${fmtTime(t.ts)}\n\nGrazie,\n${pname(me())}`;
+  const enc=x=>encodeURIComponent(x);const mail='mailto:'+enc(to).replace('%40','@')+'?subject='+enc(subj)+'&body='+enc(body);
+  openModal(`<h2>${justCreated?'Segnalazione registrata':'Invia all\'amministratore'}</h2><p>${justCreated?'La trovi nella sezione Guasti. Vuoi mandarla anche per email all\'amministratore di condominio?':'Si apre un\'email già compilata per l\'amministratore di condominio.'}</p>
+  <div class="bar"><a class="att" id="tmGo" href="${esc(mail)}" target="_blank" rel="noopener" style="background:var(--pink);color:#fff;border:0;font-weight:700;padding:10px 18px">✉ Invia all'amministratore</a></div>
+  <p class="small mut">A: <b>${esc(to)}</b>. Se l'email non si apre, copia il testo e invialo tu.</p>
+  <textarea id="tmTxt" rows="6" readonly>${esc('Oggetto: '+subj+'\n\n'+body)}</textarea>
+  <div class="actions"><button class="ghost" id="tmCopy">Copia testo</button><button class="pri" data-close>${justCreated?'Non ora':'Chiudi'}</button></div>`);
+  $('#tmCopy').addEventListener('click',async ev=>{try{await navigator.clipboard.writeText($('#tmTxt').value);ev.target.textContent='Copiato'}catch(er){$('#tmTxt').select()}});
+  $('#tmGo').addEventListener('click',()=>{const x=D.tickets[id];if(!x)return;put('tickets',id,{...x,mailedAdmin:new Date().toISOString(),log:[...(x.log||[]),{ts:new Date().toISOString(),by:meId,status:'',text:'Inviata via email all\'amministratore di condominio ('+to+').'}]}).catch(()=>{})});
+}
 function drawContacts(){
   if(view!=='numeri')return;
   const list=Object.entries(D.contacts).filter(([,c])=>!c.deletedAt).sort((a,b)=>(a[1].order||0)-(b[1].order||0)||String(a[1].cat||'').localeCompare(String(b[1].cat||''),'it')||String(a[1].name).localeCompare(String(b[1].name)));
   const emerg=`<div class="card" style="background:linear-gradient(135deg,#ff8a5c,#ff3d7f);color:#fff;border:0"><b>Emergenze</b><div class="small" style="margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px">${[['Numero unico emergenze','112'],['Vigili del fuoco','115'],['Guardia medica','116117']].map(([n,t])=>`<span>${esc(n)}: <a href="tel:${t}" style="color:#fff;font-weight:700">${t}</a></span>`).join('')}</div></div>`;
-  const intro=`<p class="small mut">Tocca <b>Segnala</b> per scrivere subito al fornitore: l'email parte con l'amministratore (${esc(adminMail())}) in copia e la segnalazione resta registrata in Guasti.</p>`;
+  const intro=`<p class="small mut">Tocca <b>Segnala</b> per scrivere subito al fornitore: l'email parte con l'amministratore di condominio (${esc(condoMail())}) in copia e la segnalazione resta registrata in Guasti.</p>`;
   const cats=[...new Set(list.map(([,c])=>c.cat||'Altro'))];
   $('#contacts').innerHTML=emerg+intro+(list.length?cats.map(cat=>`<h2 style="font-size:16px;margin:16px 0 8px">${esc(cat)}</h2>`+list.filter(([,c])=>(c.cat||'Altro')===cat).map(([id,c])=>`<div class="card"><div style="display:flex;gap:12px;align-items:center"><span class="av">${esc(initials({nominativo:c.name}))}</span><div style="flex:1"><b>${esc(c.name)}</b>${c.h24?' <span class="tag pink">24 ore</span>':''}<br><span class="small mut">${esc(c.role||'')}</span></div></div>
     <div class="small" style="margin-top:8px;display:grid;gap:2px">${c.phone?`<span>Tel. <a href="tel:${esc(c.phone.replace(/\s/g,''))}">${esc(c.phone)}</a></span>`:''}${c.phone2?`<span>Pronto intervento <a href="tel:${esc(c.phone2.replace(/\s/g,''))}">${esc(c.phone2)}</a></span>`:''}${c.email?`<span>Email ${esc(c.email)}</span>`:''}${c.note?`<span class="mut">${esc(c.note)}</span>`:''}</div>
@@ -1206,20 +1222,20 @@ function reportForm(id){
   <div class="field"><label for="rpD">Descrizione</label><textarea id="rpD" rows="4" placeholder="Cosa succede, da quando, se è urgente"></textarea></div>
   <label class="check"><input type="checkbox" id="rpU"> Urgente</label>
   <div class="field" style="margin-top:10px"><label for="rpF">Foto (restano nella segnalazione in Guasti)</label><input type="file" id="rpF" accept="image/*" multiple></div>
-  <p class="small mut">A: ${esc(c.email)} · Copia: ${esc(adminMail())}</p><div id="rpE"></div>
+  <p class="small mut">A: ${esc(c.email)} · Copia all'amministratore di condominio: ${esc(condoMail())}</p><div id="rpE"></div>
   <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Prepara email</button></div></form>`);
   $('#rpf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
     const s=settings();const urg=$('#rpU').checked;const title=$('#rpT').value.trim();const place=$('#rpP').value;const desc=$('#rpD').value.trim();
     try{const att=[];for(const f of $('#rpF').files)att.push(await storeFile(f));
       const tid='t-'+uid();
-      await put('tickets',tid,{title,place,desc,att,by:meId,ts:new Date().toISOString(),status:'aperta',supplier:id,log:[{ts:new Date().toISOString(),by:meId,status:'',text:'Segnalazione inviata via email a '+c.name+' ('+c.email+'), amministratore in copia.'}]});
+      await put('tickets',tid,{title,place,desc,att,by:meId,ts:new Date().toISOString(),status:'aperta',supplier:id,log:[{ts:new Date().toISOString(),by:meId,status:'',text:'Segnalazione inviata via email a '+c.name+' ('+c.email+'), amministratore di condominio ('+condoMail()+') in copia.'}]});
       const subj=(urg?'URGENTE - ':'')+'Segnalazione '+(s.name||'Casiraghi 600')+': '+title;
       const body=`Buongiorno,\n\nsegnalo quanto segue presso ${/^condominio/i.test(s.name||'')?'il ':'il condominio '}${s.name||'Casiraghi 600'}, ${s.address||DEFAULT_ADDRESS}.\n\nProblema: ${title}\nLuogo: ${place}${urg?'\nPriorità: URGENTE':''}\n${desc?'\nDettagli: '+desc+'\n':''}\nSegnalato da: ${pname(u)}${u?.codice?' (unità '+u.codice+')':''}${(shareOf(meId).cell||D.pdata[meId]?.cell)?', cell. '+(shareOf(meId).cell||D.pdata[meId]?.cell):''}\n\nGrazie,\n${pname(u)}`;
       const enc=x=>encodeURIComponent(x);
-      const mail='mailto:'+enc(c.email).replace('%40','@')+'?cc='+enc(adminMail()).replace('%40','@')+'&subject='+enc(subj)+'&body='+enc(body);
+      const mail='mailto:'+enc(c.email).replace('%40','@')+'?cc='+enc(condoMail()).replace('%40','@')+'&subject='+enc(subj)+'&body='+enc(body);
       openModal(`<h2>Segnalazione registrata</h2><p>Ora invia l'email: si apre già compilata, con l'amministratore in copia.</p>
       <div class="bar"><a class="att" href="${esc(mail)}" target="_blank" rel="noopener" style="background:var(--pink);color:#fff;border:0;font-weight:700;padding:10px 18px">✉ Apri email</a></div>
-      <p class="small mut">Se l'email non si apre, copia il testo e invialo a <b>${esc(c.email)}</b> con copia a <b>${esc(adminMail())}</b>.</p>
+      <p class="small mut">Se l'email non si apre, copia il testo e invialo a <b>${esc(c.email)}</b> con copia a <b>${esc(condoMail())}</b>.</p>
       <textarea id="rpTxt" rows="7" readonly>${esc('Oggetto: '+subj+'\n\n'+body)}</textarea>
       <div class="actions"><button class="ghost" id="rpCopy">Copia testo</button><button class="pri" data-close>Fatto</button></div>`);
       $('#rpCopy').addEventListener('click',async ev=>{try{await navigator.clipboard.writeText($('#rpTxt').value);ev.target.textContent='Copiato'}catch(er){$('#rpTxt').select()}});
@@ -1229,14 +1245,15 @@ function settingsForm(){
   const s=settings();
   openModal(`<h2>Impostazioni condominio</h2><form id="stf"><div class="field"><label for="stN">Nome</label><input id="stN" value="${esc(s.name||'Casiraghi 600')}"></div>
   <div class="field"><label for="stA">Indirizzo completo</label><input id="stA" value="${esc(s.address||DEFAULT_ADDRESS)}"></div>
-  <div class="field"><label for="stM">Email dell'amministratore (in copia alle segnalazioni)</label><input id="stM" type="email" value="${esc(adminMail())}"></div>
+  <div class="field"><label for="stC">Email dell'amministratore di condominio (riceve le segnalazioni guasti ed è in copia a quelle ai fornitori)</label><input id="stC" type="email" value="${esc(s.condoEmail||'')}" placeholder="es. studio@amministratore.it"></div>
+  <div class="field"><label for="stM">Tua email come amministratore dell'app (riceve il backup settimanale)</label><input id="stM" type="email" value="${esc(adminMail())}"></div>
   <div class="field"><label for="stE">Email di raccolta del file letture</label><input id="stE" type="email" value="${esc(s.email||DEFAULT_EMAIL)}"></div>
   <div class="field"><label for="stU">La tua unità, se sei anche condomino (per inviare le tue letture)</label><select id="stU"><option value="">Nessuna</option>${[...new Set(Object.values(D.people).map(p=>p.codice).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'it',{numeric:true})).map(c=>`<option value="${esc(c)}" ${String(s.adminUnit||'')===String(c)?'selected':''}>${esc(c)} · ${esc(Object.values(D.people).filter(p=>p.codice===c).map(pname).join(', '))}</option>`).join('')}</select></div>
   <p class="small mut">Ogni lunedì l'app invia il backup completo dell'archivio a ${esc(s.adminEmail||DEFAULT_EMAIL)}${s.lastBackup?' · ultimo backup: '+esc(fmtTime(s.lastBackup)):''}.</p>
   <p class="small mut">Versione app ${APP_VERSION}</p><div class="bar"><button type="button" class="ghost sm" id="bkNow">Backup ora via email</button><button type="button" class="ghost sm" id="chgPin">Cambia password amministratore</button><button type="button" class="ghost sm" id="lockBtn">Esci da questo dispositivo</button></div>
   <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
   $('#bkNow')?.addEventListener('click',async e=>{e.target.disabled=true;try{await window.BACKEND.rpc('run_job',{action:'backup'});e.target.textContent='Backup avviato: controlla la posta'}catch(x){e.target.textContent=x.message}});
-  $('#stf').addEventListener('submit',async e=>{e.preventDefault();await put('settings','app',{...settings(),name:$('#stN').value.trim()||'Casiraghi 600',address:$('#stA').value.trim(),adminEmail:$('#stM').value.trim(),email:$('#stE').value.trim()||DEFAULT_EMAIL,adminUnit:$('#stU').value});closeModal()});
+  $('#stf').addEventListener('submit',async e=>{e.preventDefault();await put('settings','app',{...settings(),name:$('#stN').value.trim()||'Casiraghi 600',address:$('#stA').value.trim(),adminEmail:$('#stM').value.trim(),condoEmail:$('#stC').value.trim(),email:$('#stE').value.trim()||DEFAULT_EMAIL,adminUnit:$('#stU').value});closeModal()});
 }
 
 /* ================= privacy ================= */
@@ -1523,7 +1540,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))loginSc
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&me())closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open')&&me())closeModal()});
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-close],[data-pick],[data-lb],[data-chan],[data-dm],[data-pin],[data-delnotice],[data-ack],[data-acklist],[data-tkf],[data-tkupd],[data-deldoc],[data-space],[data-slot],[data-delspace],[data-delcontact],[data-report],[data-editcontact],[data-settings],[data-profile],[data-arf],[data-evdel],[data-filedel],[data-regen]');
+  const t=e.target.closest('[data-close],[data-pick],[data-lb],[data-chan],[data-dm],[data-pin],[data-delnotice],[data-ack],[data-acklist],[data-tkf],[data-tkupd],[data-tkmail],[data-deldoc],[data-space],[data-slot],[data-delspace],[data-delcontact],[data-report],[data-editcontact],[data-settings],[data-profile],[data-arf],[data-evdel],[data-filedel],[data-regen]');
   if(!t)return;
   if(t.matches('[data-close]'))return closeModal();
   if(t.dataset.pick)return setMe(t.dataset.pick);
@@ -1542,6 +1559,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.acklist)return ackList(t.dataset.acklist);
   if(t.dataset.tkf){tkFilter=t.dataset.tkf;return drawTickets()}
   if(t.dataset.tkupd)return ticketUpdate(t.dataset.tkupd);
+  if(t.dataset.tkmail)return ticketMail(t.dataset.tkmail);
   if(t.dataset.space){bkSpace=t.dataset.space;return drawBooking()}
   if(t.dataset.slot)return toggleSlot(t.dataset.slot);
   if(t.dataset.deldoc||t.dataset.delspace||t.dataset.delcontact){const [col,id,lab]=t.dataset.deldoc?['docs',t.dataset.deldoc,D.docs[t.dataset.deldoc]?.title]:t.dataset.delspace?['spaces',t.dataset.delspace,D.spaces[t.dataset.delspace]?.name]:['contacts',t.dataset.delcontact,D.contacts[t.dataset.delcontact]?.name];
