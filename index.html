@@ -276,7 +276,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 
   <section id="v-anagrafica" class="hidden">
     <div class="bar"><a href="#altro" class="back">‹ Altro</a></div>
-    <div class="bar"><h1 class="grow">Anagrafica</h1><button class="sea" id="importBtn">Importa Excel/CSV</button><button class="ghost" id="exportPeople">Esporta</button><button class="ghost" id="wipeBtn">Svuota archivio</button><button class="sm" id="inviteBtn" style="background:#25d366;color:#fff">Invita su WhatsApp</button></div>
+    <div class="bar"><h1 class="grow">Anagrafica</h1><button class="sea" id="importBtn">Importa Excel/CSV</button><button class="ghost" id="newPerson">Nuovo condomino</button><button class="ghost" id="exportPeople">Esporta</button><button class="ghost" id="wipeBtn">Svuota archivio</button><button class="sm" id="inviteBtn" style="background:#25d366;color:#fff">Invita su WhatsApp</button></div>
     <input type="search" id="pSearch" placeholder="Cerca nome, scala, interno, email…" aria-label="Cerca" style="margin-bottom:12px">
     <div id="people"></div>
   </section>
@@ -346,7 +346,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.2.1';
+const APP_VERSION='3.3.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -498,7 +498,7 @@ function refresh(force){
   $('#v-'+view).classList.remove('hidden');
   for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(NAVOF[view]||view));
   $('#importBtn').classList.toggle('hidden',!isAdmin());
-  $('#exportPeople').classList.toggle('hidden',!isAdmin());$('#wipeBtn').classList.toggle('hidden',!isAdmin());$('#inviteBtn').classList.toggle('hidden',!isAdmin());
+  $('#exportPeople').classList.toggle('hidden',!isAdmin());$('#newPerson').classList.toggle('hidden',!isAdmin());$('#wipeBtn').classList.toggle('hidden',!isAdmin());$('#inviteBtn').classList.toggle('hidden',!isAdmin());
   $('#newNotice').classList.toggle('hidden',!isStaff());
   for(const b of ['#newDoc','#newSpace','#newContact'])$(b).classList.toggle('hidden',!isStaff());
   drawInstall();drawNotices();drawChat();drawReadings();drawPeople();drawReminder();drawTickets();drawTiles();drawDocs();drawBooking();drawContacts();drawPrivacy();drawArchive();
@@ -1231,7 +1231,7 @@ function drawPeople(){
   const tel=v=>`<a href="tel:${esc(String(v).replace(/\s/g,''))}">${esc(v)}</a>`;
   const card=(id,p)=>{const c=contactOf(id);const sh=shareOf(id);
     const rows=[c.tel&&'Tel. '+tel(c.tel),c.cell&&'Cell. '+tel(c.cell),c.email&&'Email '+esc(c.email),c.pec&&'PEC '+esc(c.pec),c.mill&&'Millesimi '+esc(c.mill)].filter(Boolean);
-    return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(initials(p))}</span><div style="flex:1"><b>${esc(pname(p))}</b> ${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo])}</span>`:''}<br><span class="small mut">${esc([titOf(id,p),unitLabel(p)].filter(Boolean).join(' · ')||'Amministrazione')}</span></div>${id!==meId?`<button class="ghost sm" data-dm="${esc(id)}">Scrivi</button>`:''}</div>
+    return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="av">${esc(initials(p))}</span><div style="flex:1"><b>${esc(pname(p))}</b> ${p.ruolo&&p.ruolo!=='condomino'?`<span class="tag ${p.ruolo==='amministratore'?'pink':''}">${esc(ROLES[p.ruolo])}</span>`:''}<br><span class="small mut">${esc([titOf(id,p),unitLabel(p)].filter(Boolean).join(' · ')||'Amministrazione')}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${isAdmin()?`<button class="ghost sm" data-editperson="${esc(id)}">Modifica</button>`:''}${id!==meId?`<button class="ghost sm" data-dm="${esc(id)}">Scrivi</button>`:''}</div></div>
     ${rows.length?`<div class="small" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px">${rows.map(r=>`<span>${r}</span>`).join('')}</div>`:(id===meId||p.ruolo==='amministratore'?'':'<div class="small mut" style="margin-top:6px">🔒 Recapiti riservati</div>')}
     ${isAdmin()?`<div class="small mut" style="margin-top:6px">Condivisione scelta dal condomino: ${esc(VIS[sh.vis||'nessuno'])}${p.consentAt?' · informativa letta il '+esc(fmtTime(p.consentAt)):' · informativa non ancora letta'}</div>`:''}
     ${isAdmin()&&id!==meId?`<div class="row" style="margin-top:8px;align-items:center"><select data-role="${esc(id)}" aria-label="Ruolo" style="max-width:220px">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${(p.ruolo||'condomino')===k?'selected':''}>${v}</option>`).join('')}</select><span></span></div>`:''}</div>`};
@@ -1240,6 +1240,31 @@ function drawPeople(){
   const note=isAdmin()?'<p class="small mut">Vedi tutti i dati perché sei l\'amministratore. Gli altri vedono solo i recapiti che ogni condomino ha scelto di condividere in "Il mio profilo".</p>':'<p class="small mut">🔒 I dati personali sono riservati: vedi solo i recapiti che i condomini hanno autorizzato a condividere.</p>';
   $('#people').innerHTML=note+(html||'<div class="empty">Nessun risultato.</div>');
 }
+/* scheda anagrafica: modifica o nuovo condomino (solo amministratore) */
+function personForm(id){
+  if(!isAdmin())return;const p=id?D.people[id]:{};if(id&&!p)return;const c=id?(D.pdata[id]||{}):{};
+  const F=(k,lab,v,attr='')=>`<div class="field"><label for="pf_${k}">${lab}</label><input id="pf_${k}" value="${esc(v??'')}" ${attr}></div>`;
+  openModal(`<h2>${id?'Modifica '+esc(pname(p)):'Nuovo condomino'}</h2><form id="pff">
+  <div class="row">${F('cognome','Cognome o ragione sociale',p.cognome,'required')}${F('nome','Nome',p.nome)}</div>
+  <div class="row">${F('codice','Codice unità (es. A012)',p.codice,'required')}${F('piano','Piano',p.piano)}</div>
+  <div class="row">${F('titolo','Titolo (es. Proprietario, Comproprietario 50%, Inquilino)',c.titoloCompleto||p.titolo)}${F('dest','Destinazione (abitazione, negozio…)',p.dest)}</div>
+  <h3 style="margin:14px 0 6px">Dati riservati (visibili solo all'amministratore)</h3>
+  <div class="row">${F('cell','Cellulare',c.cell,'inputmode="tel"')}${F('tel','Telefono fisso',c.tel,'inputmode="tel"')}</div>
+  <div class="row">${F('email','Email',c.email,'type="email"')}${F('pec','PEC',c.pec,'type="email"')}</div>
+  <div class="row">${F('mill','Millesimi',c.mill,'inputmode="decimal"')}${F('cf','Codice fiscale / P.IVA',c.cf)}</div>
+  <div id="pfE"></div><div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#pff').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+    const v=k=>$('#pf_'+k).value.trim();
+    const rec={...p,cognome:v('cognome'),nome:v('nome'),codice:v('codice'),piano:v('piano'),titolo:v('titolo'),dest:v('dest')};if(!rec.ruolo)rec.ruolo='condomino';
+    for(const k of ['nome','piano','titolo','dest'])if(!rec[k])delete rec[k];
+    const priv={...c};for(const k of ['cell','tel','email','pec','mill','cf']){if(v(k))priv[k]=v(k);else delete priv[k]}delete priv.titoloCompleto;
+    const [pub,p2]=splitSens(rec);Object.assign(priv,p2);
+    const pid=id||personDocId(rec);
+    if(!id&&D.people[pid]){$('#pfE').innerHTML='<div class="alert err">Esiste già una persona con questo nome nella stessa unità.</div>';b.disabled=false;return}
+    try{await put('people',pid,pub);await put('pdata',pid,priv);alog(id?'Anagrafica modificata':'Nuovo condomino',pname(pub)+' ('+pub.codice+')');closeModal()}
+    catch(err){$('#pfE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-editperson]');if(t)personForm(t.dataset.editperson)});
 function profileForm(){
   const u=me();if(!u)return loginScreen();const sh=shareOf(meId);
   openModal(`<h2>Il mio profilo</h2><p><b>${esc(pname(u))}</b><br><span class="small mut">${esc([u.titolo,unitLabel(u)].filter(Boolean).join(' · '))}</span></p>
@@ -1467,6 +1492,7 @@ $('#wImport').addEventListener('click',()=>$('#importFile').click());
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importFlow(f)});
 $('#wSample').addEventListener('click',seedSample);
 $('#exportPeople').addEventListener('click',exportPeople);
+$('#newPerson').addEventListener('click',()=>personForm(null));
 $('#wipeBtn').addEventListener('click',()=>{const tot=COLS.reduce((n,c)=>n+Object.keys(D[c]).length,0);
   openModal(`<h2>Svuotare l'archivio?</h2><p>Vengono eliminati <b>tutti</b> i dati dell'app: anagrafica, avvisi, messaggi, letture e impostazioni (${tot} elementi). Le foto già caricate restano nello spazio file ma non saranno più collegate. L'operazione non si può annullare.</p><p class="small mut">Serve per esempio a togliere i dati di prova prima di importare l'anagrafica vera.</p><div class="field"><label for="wipeTxt">Per confermare scrivi SVUOTA</label><input id="wipeTxt" autocomplete="off"></div><div id="wipeS"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="wipeGo" disabled>Elimina tutto</button></div>`);
   $('#wipeTxt').addEventListener('input',e=>{$('#wipeGo').disabled=e.target.value.trim().toUpperCase()!=='SVUOTA'});
