@@ -153,7 +153,8 @@ begin
     when 'readings' then
       u := private.my_unit();
       return d->>'unit' = u
-         and i = 'r-' || private.safe(u) || '-' || coalesce(d->>'period','');
+         and i = 'r-' || private.safe(u) || '-' || coalesce(d->>'period','')
+         and not (d ? 'rettifica');   -- una lettura rettificata la modifica solo l'amministratore
     when 'rtrash' then return d->>'unit' = private.my_unit();
     when 'tickets','bookings' then return r = 'consigliere' or d->>'by' = pid;
     else return false;
@@ -171,7 +172,7 @@ begin
     when 'notices','docs','tickets','bookings','polls' then return r = 'consigliere' or d->>'by' = pid;
     when 'messages' then return d->>'from' = pid;
     when 'acks' then return d->>'person' = pid;
-    when 'readings' then return d->>'unit' = private.my_unit();
+    when 'readings' then return d->>'unit' = private.my_unit() and not (d ? 'rettifica');
     else return false;
   end case;
 end $$;
