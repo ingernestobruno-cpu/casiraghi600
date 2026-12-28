@@ -138,6 +138,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .photo-pick{display:flex;align-items:center;gap:10px;margin-top:10px}
 .photo-pick img{width:72px;height:72px;object-fit:cover;border-radius:10px}
 .lb img{width:100%;border-radius:12px}
+.rtph{display:block;width:100%;height:180px;object-fit:contain;background:var(--soft);border-radius:12px;margin:8px 0;cursor:zoom-in}.rtph.full{height:auto;cursor:zoom-out}
 .empty{text-align:center;padding:30px 10px;color:var(--mut)}
 .hidden{display:none!important}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -353,7 +354,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.5.0';
+const APP_VERSION='3.6.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -640,7 +641,7 @@ function prevOf(k,period){const rs=readsOf(k).filter(r=>r.period<period);return 
 /* storico consumi: consumo di ogni periodo rispetto alla lettura precedente, grafico e avviso consumi anomali */
 function consumi(k){const rs=readsOf(k).filter(r=>!String(r.period).startsWith('_'));const out=[];
   for(let i=0;i<rs.length;i++){const r=rs[i],p=rs[i-1];const c=num(r.cold),h=num(r.hot);
-    out.push({period:r.period,cold:c,hot:h,dc:p&&c!=null&&num(p.cold)!=null?+(c-num(p.cold)).toFixed(3):null,dh:p&&h!=null&&num(p.hot)!=null?+(h-num(p.hot)).toFixed(3):null,ts:r.ts})}
+    out.push({period:r.period,cold:c,hot:h,dc:p&&c!=null&&num(p.cold)!=null?+(c-num(p.cold)).toFixed(3):null,dh:p&&h!=null&&num(p.hot)!=null?+(h-num(p.hot)).toFixed(3):null,ts:r.ts,rett:!!r.rettifica})}
   return out}
 function anomalie(list){const msgs=[];const last=list[list.length-1];if(!last)return msgs;
   for(const [t,lab] of [['dc','fredda'],['dh','calda']]){const v=last[t];if(v==null)continue;
@@ -649,7 +650,7 @@ function anomalie(list){const msgs=[];const last=list[list.length-1];if(!last)re
     const avg=prev.reduce((a,b)=>a+b,0)/prev.length;
     if(avg>0&&v>avg*2&&v-avg>3)msgs.push(`Acqua ${lab}: consumo di ${fmtN(v)} m³ in ${perLabel(last.period).toLowerCase()}, più del doppio della media (${fmtN(+avg.toFixed(1))} m³). Potrebbe esserci una perdita.`)}
   return msgs}
-function historyHtml(k){
+function historyHtml(k,edit){
   const list=consumi(k);if(!list.length)return '<p class="mut">Nessuna lettura registrata.</p>';
   const ch=list.filter(x=>x.dc!=null||x.dh!=null).slice(-8);
   let chart='';
@@ -662,8 +663,8 @@ function historyHtml(k){
     </svg></div><p class="small mut"><span class="cold-t">■</span> fredda · <span class="hot-t">■</span> calda · consumo in m³ rispetto alla lettura precedente</p>`}
   const an=anomalie(list);
   return `${an.map(m=>`<div class="alert warn">⚠ ${esc(m)}</div>`).join('')}${chart}
-  <div class="scroll"><table><thead><tr><th>Periodo</th><th>Fredda m³</th><th>Consumo</th><th>Calda m³</th><th>Consumo</th></tr></thead><tbody>${list.slice().reverse().map(x=>`<tr><td>${esc(perLabel(x.period))}</td><td class="cold-t">${fmtN(x.cold)}</td><td>${x.dc!=null?fmtN(x.dc):'–'}</td><td class="hot-t">${fmtN(x.hot)}</td><td>${x.dh!=null?fmtN(x.dh):'–'}</td></tr>`).join('')}</tbody></table></div>`}
-function historyModal(k){if(!isAdmin())return;const ps=units().find(x=>x.key===k);openModal(`<h2>Storico consumi · unità ${esc(k)}</h2><p class="small mut">${esc((ps?.people||[]).map(([,p])=>pname(p)).join(', '))}</p>${historyHtml(k)}<div class="actions"><button class="pri" data-close>Chiudi</button></div>`)}
+  <div class="scroll"><table><thead><tr><th>Periodo</th><th>Fredda m³</th><th>Consumo</th><th>Calda m³</th><th>Consumo</th>${edit?'<th></th>':''}</tr></thead><tbody>${list.slice().reverse().map(x=>`<tr><td>${esc(perLabel(x.period))}${x.rett?'<br><span class="tag">Rettificata</span>':''}</td><td class="cold-t">${fmtN(x.cold)}</td><td>${x.dc!=null?fmtN(x.dc):'–'}</td><td class="hot-t">${fmtN(x.hot)}</td><td>${x.dh!=null?fmtN(x.dh):'–'}</td>${edit?`<td><button class="ghost sm" data-rett="${esc('r-'+safeId(k)+'-'+x.period)}">Rettifica</button></td>`:''}</tr>`).join('')}</tbody></table></div>`}
+function historyModal(k){if(!isAdmin())return;const ps=units().find(x=>x.key===k);openModal(`<h2>Storico consumi · unità ${esc(k)}</h2><p class="small mut">${esc((ps?.people||[]).map(([,p])=>pname(p)).join(', '))}</p>${historyHtml(k,true)}<div class="actions"><button class="pri" data-close>Chiudi</button></div>`)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-hist]');if(t){e.preventDefault();historyModal(t.dataset.hist)}});
 function checks(k,period,cold,hot){
   const {prev,prev2}=prevOf(k,period);const out=[];
@@ -697,7 +698,8 @@ function drawReadings(){
     <div class="meters">${meter('cold','fredda')}${meter('hot','calda')}</div>
     ${r&&r.flags&&r.flags.length?`<div class="alert warn">Segnalazioni: ${r.flags.map(esc).join(' ')}</div>`:''}
     ${r?`<div class="alert ok">Lettura inviata il ${esc(fmtTime(r.ts))} da ${esc(pname(D.people[r.by]))}.</div>`:''}
-    <div class="bar" style="margin-top:12px"><button class="pri" id="doReading" ${ws!=='open'&&!isAdmin()?'disabled':''}>${r?'Correggi lettura':'Invia autolettura'}</button>${r&&(ws==='open'||isAdmin())?'<button class="ghost" id="delReading">Elimina lettura</button>':''}${ws!=='open'&&!isAdmin()?'<span class="small mut">Fuori dal periodo di raccolta non si possono inviare letture.</span>':''}</div>
+    ${r&&r.rettifica?rettHtml(r):''}
+    ${r&&r.rettifica?(isAdmin()?`<div class="bar" style="margin-top:12px"><button class="pri" data-rett="${esc('r-'+safeId(k)+'-'+P)}">Rettifica lettura</button></div>`:''):`<div class="bar" style="margin-top:12px"><button class="pri" id="doReading" ${ws!=='open'&&!isAdmin()?'disabled':''}>${r?'Correggi lettura':'Invia autolettura'}</button>${r&&(ws==='open'||isAdmin())?'<button class="ghost" id="delReading">Elimina lettura</button>':''}${ws!=='open'&&!isAdmin()?'<span class="small mut">Fuori dal periodo di raccolta non si possono inviare letture.</span>':''}</div>`}
     ${readsOf(k).length?'<h2>Storico consumi della tua unità</h2>'+historyHtml(k):''}`;
   } else if(u){mine='<p class="mut">Il tuo profilo non è collegato a un\'unità immobiliare: qui sotto vedi la situazione di tutte le unità.</p>'}
   $('#myReading').innerHTML=mine;
@@ -720,7 +722,7 @@ function drawReadings(){
     <td class="cold-t">${r&&!isAdmin()?'🔒':r?fmtN(c)+(pc!=null&&c!=null?'<br><span class="small">+'+fmtN(c-pc)+' m³</span>':''):'–'}</td>
     <td class="hot-t">${r&&!isAdmin()?'🔒':r?fmtN(h)+(ph!=null&&h!=null?'<br><span class="small">+'+fmtN(h-ph)+' m³</span>':''):'–'}</td>
     <td>${r&&isAdmin()?['cold','hot'].map(t=>safeUrl(r[t+'Photo'])?`<img class="thumb" src="${esc(safeUrl(r[t+'Photo']))}" data-lb="${esc(safeUrl(r[t+'Photo']))}" alt="Foto ${t==='cold'?'fredda':'calda'}">`:'').join(' '):''}</td>
-    <td>${!r?'<span class="tag">Mancante</span>':(r.flags&&r.flags.length?`<span class="tag warn" title="${esc(r.flags.join(' '))}">Da verificare</span><br><span class="small">${esc(r.flags.join(' '))}</span>`:'<span class="tag ok">Inviata</span>')}</td></tr>`}).join('')}
+    <td>${!r?'<span class="tag">Mancante</span>':(r.flags&&r.flags.length?`<span class="tag warn" title="${esc(r.flags.join(' '))}">Da verificare</span><br><span class="small">${esc(r.flags.join(' '))}</span>`:'<span class="tag ok">Inviata</span>')}${r&&r.rettifica?` <span class="tag" title="${esc(r.rettifica.motivo||'')}">Rettificata</span>`:''}${r&&isAdmin()?`<br><button class="ghost sm" style="margin-top:6px" data-rett="${esc('r-'+safeId(x.key)+'-'+P)}">Rettifica</button>`:''}</td></tr>`}).join('')}
   </tbody></table></div>`;
 }
 function readingForm(){
@@ -764,6 +766,7 @@ function readingForm(){
     try{const a=await storeFile(f,'r/'+safeId(k));photos[t]=a.url;const img=$('#pi_'+t);img.src=safeUrl(a.url);img.classList.remove('hidden');$('#ps_'+t).textContent='Foto pronta'}
     catch(err){$('#ps_'+t).textContent=err.message||'Errore foto'}$('#rSave').disabled=false})}
   $('#rf').addEventListener('submit',async e=>{e.preventDefault();const c=live();const note=$('#rNote').value.trim();
+    if(D.readings[id]?.rettifica){$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">L\'amministratore ha appena rettificato questa lettura: non si può più modificare da qui.</div>');return}
     if(windowState()!=='open'&&!isAdmin()){$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">Il periodo di raccolta non è aperto.</div>');return}
     if(!photos.cold||!photos.hot){$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">Servono le foto di entrambi i contatori.</div>');return}
     if(c.some(x=>x.lvl==='err')&&!note){$('#rNote').focus();$('#rChecks').insertAdjacentHTML('afterbegin','<div class="alert err">Aggiungi una nota che spieghi la lettura (per esempio contatore sostituito).</div>');return}
@@ -777,6 +780,65 @@ function deleteReading(){
   $('#drGo').addEventListener('click',async e=>{e.target.disabled=true;
     try{await put('rtrash','x-'+Date.now()+'-'+uid(),{...r,readingId:id,deletedAt:new Date().toISOString(),deletedBy:meId});await del('readings',id);closeModal()}
     catch(err){$('#drE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;e.target.disabled=false}});
+}
+/* ---------- rettifica dell'amministratore ----------
+   La lettura resta quella inviata dal condomino (foto, data, autore): cambiano i valori e si aggiunge
+   "rettifica" con autore, data, motivo e valori inviati in origine. Da quel momento la modifica solo l'amministratore. */
+function rettHtml(r){const t=r.rettifica,o=t.da||{};
+  return `<div class="alert warn"><b>Lettura rettificata dall'amministratore</b> il ${esc(fmtTime(t.ts))}.<br>Valori inviati: fredda ${esc(fmtN(num(o.cold)))} m³, calda ${esc(fmtN(num(o.hot)))} m³.<br>Motivo: ${esc(t.motivo||'')}</div>`}
+/* segnalazioni di una lettura, ricalcolate rispetto ai periodi precedenti */
+function flagsFor(k,period,v){
+  const out=checks(k,period,num(v.cold),num(v.hot)).map(x=>x.msg);const before=readsOf(k).filter(x=>x.period<period);
+  for(const [t,lab] of [['cold','fredda'],['hot','calda']]){
+    const m=v[t+'Mat'],lm=before.filter(x=>x[t+'Mat']).pop()?.[t+'Mat'];
+    if(m&&lm&&norm(m)!==norm(lm))out.push(`Acqua ${lab}: matricola ${m} diversa dalla precedente (${lm}). Il contatore è stato sostituito?`);
+    const n=num(v[t]),oc=v[t+'Ocr'];if(oc!=null&&n!=null&&Math.abs(n-oc)>=1)out.push(`Acqua ${lab}: il valore inserito (${fmtN(n)}) è diverso da quello letto nella foto (${fmtN(oc)}).`);
+  }
+  return out;
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-rett]');if(t){e.preventDefault();rettificaForm(t.dataset.rett)}});
+function rettificaForm(id){
+  if(!isAdmin())return;const r=D.readings[id];if(!r)return;
+  const k=r.unit,P=r.period,s=settings();const {prev}=prevOf(k,P);const opened=JSON.stringify(r);
+  const dest=(units().find(x=>x.key===k)?.people||[]).filter(([pid])=>pid!==meId);
+  const fileSent=(s.sentAt&&s.sentFor===P)||s.autoSentFor===P;
+  const o=r.rettifica?.da||{cold:r.cold,hot:r.hot,coldMat:r.coldMat||'',hotMat:r.hotMat||''};
+  openModal(`<h2>Rettifica lettura · unità ${esc(k)}</h2><p class="small mut">${esc(perLabel(P))} · inviata il ${esc(fmtTime(r.ts))} da ${esc(pname(D.people[r.by]))}. Confronta le cifre con le foto e correggi quelle sbagliate.</p>
+  ${r.rettifica?rettHtml(r):''}${r.note?`<p class="small">Nota del condomino: ${esc(r.note)}</p>`:''}
+  ${fileSent?'<div class="alert warn">Il file delle letture di questo periodo è già stato inviato: dopo la rettifica invialo di nuovo.</div>':''}
+  <form id="rtf">${[['cold','fredda'],['hot','calda']].map(([t,lab])=>{const ph=safeUrl(r[t+'Photo']);return `<div class="meter ${t}" style="margin-bottom:12px"><h3 class="${t}-t">Acqua ${lab}</h3>
+    <div class="small mut">Inviata dal condomino: <b>${esc(fmtN(num(o[t])))} m³</b> · precedente: ${esc(fmtN(prev?num(prev[t]):null))} m³</div>
+    ${ph?`<img class="rtph" src="${esc(ph)}" alt="Foto contatore acqua ${lab}"><div class="small mut">Tocca la foto per ingrandirla.</div>`:'<p class="small mut">Nessuna foto.</p>'}
+    <div class="row"><div class="field"><label for="rt_${t}">Lettura corretta (m³)</label><input id="rt_${t}" inputmode="decimal" required value="${r[t]!=null?esc(String(r[t]).replace('.',',')):''}"></div>
+    <div class="field"><label for="rm_${t}">Matricola contatore</label><input id="rm_${t}" value="${esc(r[t+'Mat']||'')}"></div></div><div class="small" id="rc_${t}"></div></div>`}).join('')}
+  <div id="rtChecks"></div>
+  <div class="field"><label for="rtMot">Motivo della rettifica (lo vede anche il condomino)</label><textarea id="rtMot" rows="2" required maxlength="300" placeholder="es. cifre invertite rispetto alla foto"></textarea></div>
+  ${dest.length?`<label class="check" style="margin:8px 0"><input type="checkbox" id="rtMsg" checked><span>Avvisa con un messaggio privato: ${esc(dest.map(([,p])=>pname(p)).join(', '))}</span></label>`:''}
+  <div id="rtE"></div>
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit" id="rtSave">Salva rettifica</button></div></form>`);
+  for(const i of document.querySelectorAll('#rtf .rtph'))i.addEventListener('click',()=>i.classList.toggle('full'));
+  const val=()=>({cold:num($('#rt_cold').value),hot:num($('#rt_hot').value),coldMat:$('#rm_cold').value.trim(),hotMat:$('#rm_hot').value.trim(),coldOcr:r.coldOcr??null,hotOcr:r.hotOcr??null});
+  const err=t=>{$('#rtE').innerHTML=`<div class="alert err">${esc(t)}</div>`};
+  const live=()=>{const v=val();for(const t of ['cold','hot']){const p=prev?num(prev[t]):null;$('#rc_'+t).innerHTML=v[t]!=null&&p!=null?`Nuovo consumo: <b>${esc(fmtN(+(v[t]-p).toFixed(3)))} m³</b>`:''}
+    $('#rtChecks').innerHTML=flagsFor(k,P,v).map(m=>`<div class="alert warn">${esc(m)}</div>`).join('')};
+  for(const i of ['rt_cold','rt_hot','rm_cold','rm_hot'])$('#'+i).addEventListener('input',live);live();
+  $('#rtf').addEventListener('submit',async e=>{e.preventDefault();$('#rtE').innerHTML='';
+    for(const [t,lab] of [['cold','fredda'],['hot','calda']])if(!/^\d+([.,]\d{1,3})?$/.test($('#rt_'+t).value.trim())){$('#rt_'+t).focus();return err(`Acqua ${lab}: scrivi solo le cifre, con la virgola per i decimali (es. 1234,567).`)}
+    const motivo=$('#rtMot').value.trim();if(!motivo){$('#rtMot').focus();return err('Scrivi il motivo della rettifica.')}
+    const cur=D.readings[id];if(!cur||JSON.stringify(cur)!==opened)return err('Nel frattempo questa lettura è cambiata. Chiudi e riapri la rettifica per vedere i valori aggiornati.');
+    const v=val();if(v.cold===num(r.cold)&&v.hot===num(r.hot)&&v.coldMat===(r.coldMat||'')&&v.hotMat===(r.hotMat||''))return err('Non hai cambiato nessun valore.');
+    const tell=!!$('#rtMsg')?.checked;const b=$('#rtSave');b.disabled=true;b.textContent='Salvataggio…';const ts=new Date().toISOString();
+    const old=r.rettifica?{ts:r.rettifica.ts,by:r.rettifica.by,cold:r.cold,hot:r.hot,motivo:r.rettifica.motivo}:{ts:r.ts,by:r.by,cold:r.cold,hot:r.hot};
+    try{await put('readings',id,{...r,...v,history:[...(r.history||[]),old],flags:flagsFor(k,P,v),rettifica:{ts,by:meId,motivo,da:o}})}
+    catch(x){b.disabled=false;b.textContent='Salva rettifica';return err(x.message||'Salvataggio non riuscito')}
+    let warn='';
+    /* le segnalazioni dei due periodi successivi dipendono anche da questa lettura */
+    try{for(const n of readsOf(k).filter(x=>x.period>P).slice(0,2)){const f=flagsFor(k,n.period,n);if(JSON.stringify(f)!==JSON.stringify(n.flags||[]))await put('readings','r-'+safeId(k)+'-'+n.period,{...n,flags:f})}}
+    catch(x){warn+='<div class="alert warn">Le segnalazioni dei periodi successivi non sono state aggiornate.</div>'}
+    if(tell)try{for(const [pid] of dest)await put('messages','m-'+Date.now()+'-'+uid(),{ch:dmId(meId,pid),from:meId,text:`Ho rettificato la lettura dell'acqua di ${perLabel(P)} dell'unità ${k}.\nFredda: ${fmtN(num(r.cold))} → ${fmtN(v.cold)} m³\nCalda: ${fmtN(num(r.hot))} → ${fmtN(v.hot)} m³\nMotivo: ${motivo}`,att:[],ts:new Date().toISOString()})}
+    catch(x){warn+='<div class="alert warn">Il messaggio non è arrivato a tutti: puoi scrivere dalla Chat.</div>'}
+    if(warn)openModal(`<h2>Rettifica salvata</h2>${warn}<div class="actions"><button class="pri" data-close>Ok</button></div>`);else closeModal();
+  });
 }
 async function remindMissing(){
   const P=settings().period;const miss=readUnits().filter(x=>!D.readings['r-'+safeId(x.key)+'-'+P]);
@@ -813,8 +875,8 @@ let arFolder='tutte';
 function buildEvents(){
   const E=[];const nm=id=>pname(D.people[id]);const add=(ts,f,who,text,src,extra)=>{if(ts)E.push({ts:String(ts),f,who:who?nm(who):'',text,src,...(extra||{})})};
   for(const [id,r] of Object.entries(D.readings)){
-    (r.history||[]).forEach((h,i)=>add(h.ts,'letture',h.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(h.cold))}, calda ${fmtN(num(h.hot))} (versione poi corretta)`,{col:'readings',id,hist:i}));
-    add(r.ts,'letture',r.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))} m³${r.coldMat?' (matr. '+r.coldMat+')':''}, calda ${fmtN(num(r.hot))} m³${r.hotMat?' (matr. '+r.hotMat+')':''}${(r.flags||[]).length?' · ANOMALIE: '+r.flags.join(' '):''}${r.note?' · nota: '+r.note:''}`,{col:'readings',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});
+    (r.history||[]).forEach((h,i)=>add(h.ts,'letture',h.by,`${h.motivo?'Rettifica':'Autolettura'} ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(h.cold))}, calda ${fmtN(num(h.hot))}${h.motivo?' · motivo: '+h.motivo:''} (versione poi corretta)`,{col:'readings',id,hist:i}));
+    const rt=r.rettifica;add(rt?rt.ts:r.ts,'letture',rt?rt.by:r.by,`${rt?'Rettifica':'Autolettura'} ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))} m³${r.coldMat?' (matr. '+r.coldMat+')':''}, calda ${fmtN(num(r.hot))} m³${r.hotMat?' (matr. '+r.hotMat+')':''}${(r.flags||[]).length?' · ANOMALIE: '+r.flags.join(' '):''}${rt?' · motivo: '+rt.motivo:''}${r.note?' · nota: '+r.note:''}`,{col:'readings',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});
   }
   for(const [id,r] of Object.entries(D.rtrash)){add(r.ts,'letture',r.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))}, calda ${fmtN(num(r.hot))} (poi eliminata)`,{col:'rtrash',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});add(r.deletedAt,'letture',r.deletedBy,`Lettura eliminata: ${perLabel(r.period)} unità ${r.unit}`,{col:'rtrash',id})}
   for(const [id,n] of Object.entries(D.notices)){add(n.ts,'avvisi',n.author,`Avviso pubblicato: ${n.title}${n.ack?' (con conferma di lettura)':''}${n.deletedAt?' · poi eliminato':''}`,{col:'notices',id});if(n.deletedAt)add(n.deletedAt,'avvisi',n.deletedBy,`Avviso eliminato: ${n.title}`,{col:'notices',id})}
@@ -1309,10 +1371,10 @@ function sendFileForm(){
 }
 function exportReadings(){
   const P=settings().period;
-  const rows=[['Periodo','Scala','Piano','Interno','Codice unità','Condomini','Fredda precedente','Fredda attuale','Consumo fredda m3','Calda precedente','Calda attuale','Consumo calda m3','Matricola fredda','Matricola calda','Data invio','Inviata da','Anomalie','Nota','Foto fredda','Foto calda']];
+  const rows=[['Periodo','Scala','Piano','Interno','Codice unità','Condomini','Fredda precedente','Fredda attuale','Consumo fredda m3','Calda precedente','Calda attuale','Consumo calda m3','Matricola fredda','Matricola calda','Data invio','Inviata da','Anomalie','Nota','Foto fredda','Foto calda','Rettificata il','Motivo rettifica','Fredda inviata dal condomino','Calda inviata dal condomino']];
   for(const x of readUnits()){const r=D.readings['r-'+safeId(x.key)+'-'+P];const {prev}=prevOf(x.key,P);const pc=prev?num(prev.cold):null,ph=prev?num(prev.hot):null,c=r?num(r.cold):null,h=r?num(r.hot):null;
     const link=u=>{u=safeUrl(u);return u.startsWith('/_blob/')?location.origin+u:(u.startsWith('https://')?u:(u?'(foto nell\'app)':''))};
-    rows.push([perLabel(P),x.scala,x.piano,x.interno,x.key,x.people.map(([,p])=>pname(p)).join(', '),n2(pc),n2(c),c!=null&&pc!=null?n2(+(c-pc).toFixed(3)):'',n2(ph),n2(h),h!=null&&ph!=null?n2(+(h-ph).toFixed(3)):'',r?r.coldMat||'':'',r?r.hotMat||'':'',r?new Date(r.ts).toLocaleString('it-IT'):'NON INVIATA',r?pname(D.people[r.by]):'',r?(r.flags||[]).join(' | '):'',r?r.note:'',r?link(r.coldPhoto):'',r?link(r.hotPhoto):''])}
+    rows.push([perLabel(P),x.scala,x.piano,x.interno,x.key,x.people.map(([,p])=>pname(p)).join(', '),n2(pc),n2(c),c!=null&&pc!=null?n2(+(c-pc).toFixed(3)):'',n2(ph),n2(h),h!=null&&ph!=null?n2(+(h-ph).toFixed(3)):'',r?r.coldMat||'':'',r?r.hotMat||'':'',r?new Date(r.ts).toLocaleString('it-IT'):'NON INVIATA',r?pname(D.people[r.by]):'',r?(r.flags||[]).join(' | '):'',r?r.note:'',r?link(r.coldPhoto):'',r?link(r.hotPhoto):'',...(r?.rettifica?[new Date(r.rettifica.ts).toLocaleString('it-IT'),r.rettifica.motivo,n2(num(r.rettifica.da?.cold)),n2(num(r.rettifica.da?.hot))]:['','','',''])])}
   offerFile('autoletture-'+P+'.csv',csv(rows));
 }
 function exportPeople(){
