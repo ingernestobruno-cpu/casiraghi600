@@ -1,6 +1,7 @@
 // Funzione Supabase "jobs": lavori automatici del condominio.
 // - a raccolta chiusa invia per email il file CSV delle autoletture
 // - a 3 giorni e a 1 giorno dalla chiusura manda un promemoria (messaggio privato + notifica) a chi manca
+// - il giorno di apertura della raccolta pubblica un avviso in bacheca
 // - ogni lunedì invia all'amministratore il backup completo dell'archivio
 // La chiama il database ogni mattina (pg_cron) o l'amministratore dai pulsanti dell'app.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -58,7 +59,7 @@ async function signed(u: string) {
 }
 
 async function readingsCsv(D: any, P: string) {
-  const rows: any[][] = [["Periodo","Piano","Codice unità","Condomini","Fredda precedente","Fredda attuale","Consumo fredda m3","Calda precedente","Calda attuale","Consumo calda m3","Matricola fredda","Matricola calda","Data invio","Inviata da","Anomalie","Nota","Foto fredda (link valido 30 giorni)","Foto calda (link valido 30 giorni)"]];
+  const rows: any[][] = [["Periodo","Piano","Codice unità","Condomini","Fredda precedente","Fredda attuale","Consumo fredda m3","Calda precedente","Calda attuale","Consumo calda m3","Matricola fredda","Matricola calda","Data invio","Inviata da","Anomalie","Nota","Foto fredda (link valido 30 giorni)","Foto calda (link valido 30 giorni)","Rettificata il","Motivo rettifica","Fredda inviata dal condomino","Calda inviata dal condomino"]];
   const reads = Object.values<any>(D.readings || {});
   let sent = 0;
   const us = readUnits(D);
@@ -72,7 +73,8 @@ async function readingsCsv(D: any, P: string) {
       r ? r.coldMat || "" : "", r ? r.hotMat || "" : "",
       r ? new Date(r.ts).toLocaleString("it-IT", { timeZone: "Europe/Rome" }) : "NON INVIATA",
       r ? pname(D.people?.[r.by]) : "", r ? (r.flags || []).join(" | ") : "", r ? r.note || "" : "",
-      r ? await signed(r.coldPhoto) : "", r ? await signed(r.hotPhoto) : ""]);
+      r ? await signed(r.coldPhoto) : "", r ? await signed(r.hotPhoto) : "",
+      ...(r?.rettifica ? [new Date(r.rettifica.ts).toLocaleString("it-IT", { timeZone: "Europe/Rome" }), r.rettifica.motivo || "", n2(num(r.rettifica.da?.cold)), n2(num(r.rettifica.da?.hot))] : ["", "", "", ""])]);
   }
   return { text: csv(rows), sent, total: us.length };
 }
@@ -108,6 +110,24 @@ async function doSendReadings(C: any, D: any, S: any, auto: boolean) {
   return `letture inviate a ${to}`;
 }
 
+// il giorno di apertura della raccolta (o entro due giorni, se il lavoro è saltato) pubblica l'avviso in bacheca: parte anche la notifica
+async function doOpenNotice(D: any, S: any, today: string) {
+  if (!S.period || !S.start || S.autoNotice === false || S.noticeFor === S.period) return "";
+  const days = Math.round((Date.parse(today) - Date.parse(S.start)) / 864e5);
+  if (days < 0 || days > 2 || (S.end && today > S.end)) return "";
+  const id = "n-raccolta-" + S.period;
+  S.noticeFor = S.period;
+  await put("settings", "app", { ...S });
+  if (D.notices?.[id]) return "";
+  await put("notices", id, {
+    title: `Autoletture acqua di ${perLabel(S.period)}`, cat: "scadenza", pin: false, ack: false, att: [],
+    body: `È aperta la raccolta delle autoletture dell'acqua${S.end ? `: c'è tempo fino al ${dayLabel(S.end)} compreso` : ""}.\nInviate la lettura dalla sezione Letture, con le foto dei contatori di acqua fredda e calda. Basta un invio per unità.`,
+    author: "p-amministrazione", ts: new Date().toISOString(),
+  });
+  await log("Avviso apertura raccolta", `Pubblicato in bacheca l'avviso per ${perLabel(S.period)}`);
+  return "avviso di apertura pubblicato";
+}
+
 async function doReminders(D: any, S: any, today: string) {
   if (!S.end || (S.start && today < S.start) || today > S.end || S.autoRemind === false) return "";
   const dl = Math.round((Date.parse(S.end) - Date.parse(today)) / 864e5);
@@ -133,17 +153,24 @@ async function doReminders(D: any, S: any, today: string) {
   return `promemoria a ${n} condomini`;
 }
 
+// dal backup restano fuori i messaggi privati (sono solo per mittente e destinatario) e i codici personali di accesso
+function backupData(D: any) {
+  const messages = Object.fromEntries(Object.entries<any>(D.messages || {}).filter(([, m]) => m.ch === "generale"));
+  const pdata = Object.fromEntries(Object.entries<any>(D.pdata || {}).map(([id, p]) => { const { code: _code, ...rest } = p; return [id, rest]; }));
+  return { ...D, messages, pdata };
+}
+
 async function doBackup(C: any, D: any, S: any) {
   const stamp = romeDay();
-  const json = JSON.stringify({ creato: new Date().toISOString(), condominio: S.name || "Casiraghi 600", dati: D }, null, 1);
-  const rows: any[][] = [["Codice","Piano","Cognome","Nome","Titolo","Ruolo","Cellulare","Telefono","Email","PEC","Millesimi","Codice personale"]];
+  const json = JSON.stringify({ creato: new Date().toISOString(), condominio: S.name || "Casiraghi 600", dati: backupData(D) }, null, 1);
+  const rows: any[][] = [["Codice","Piano","Cognome","Nome","Titolo","Ruolo","Cellulare","Telefono","Email","PEC","Millesimi"]];
   for (const [id, p] of Object.entries<any>(D.people || {})) {
     const c = (D.pdata || {})[id] || {};
-    rows.push([p.codice, p.piano, p.cognome, p.nome, c.titoloCompleto || p.titolo, p.ruolo, c.cell, c.tel, c.email, c.pec, c.mill, c.code]);
+    rows.push([p.codice, p.piano, p.cognome, p.nome, c.titoloCompleto || p.titolo, p.ruolo, c.cell, c.tel, c.email, c.pec, c.mill]);
   }
   const to = S.adminEmail || DEFAULT_EMAIL;
   await sendMail(C, to, `Backup app ${S.name || "Casiraghi 600"} - ${dayLabel(stamp)}`,
-    `In allegato il backup completo dell'archivio dell'app (dati in formato JSON) e l'anagrafica in CSV.\nLe foto e gli allegati restano nello spazio file di Supabase.\nConserva questa email in un posto sicuro: contiene dati personali dei condomini.`,
+    `In allegato il backup completo dell'archivio dell'app (dati in formato JSON) e l'anagrafica in CSV.\nNon comprende i messaggi privati tra condomini e i codici personali di accesso.\nLe foto e gli allegati non sono compresi: scaricali dall'app, in Archivio > File caricati.\nConserva questa email in un posto sicuro: contiene dati personali dei condomini.`,
     [{ filename: `backup-casiraghi600-${stamp}.json`, content: b64(json) }, { filename: `anagrafica-${stamp}.csv`, content: b64(csv(rows)) }]);
   await put("settings", "app", { ...S, lastBackup: new Date().toISOString() });
   S.lastBackup = new Date().toISOString();
@@ -168,6 +195,8 @@ Deno.serve(async (req) => {
         out.push(await doSendReadings(C, D, S, true));
         Object.assign(S, (await loadAll()).settings?.app || {});
       }
+      const o = await doOpenNotice(D, S, today);
+      if (o) out.push(o);
       const r = await doReminders(D, S, today);
       if (r) out.push(r);
       const last = S.lastBackup ? Date.parse(S.lastBackup) : 0;

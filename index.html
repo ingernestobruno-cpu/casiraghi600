@@ -354,7 +354,7 @@ function contactOf(id){const p=D.people[id];if(!p)return {};
   const sh=shareOf(id);if(id===meId)return {...sh,_src:'mine'};
   if(sh.vis==='tutti'||(sh.vis==='consiglieri'&&isStaff()))return {cell:sh.cell,email:sh.email,_src:'shared'};
   return {};}
-const APP_VERSION='3.6.0';
+const APP_VERSION='3.7.0';
 const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 const DEFAULT_ADDRESS='Viale Fratelli Casiraghi 600, 20099 Sesto San Giovanni (MI)';
 const settings=()=>D.settings.app||{name:'Casiraghi 600',period:today()};
@@ -552,25 +552,30 @@ function drawNotices(){
   if(view!=='bacheca')return;
   const list=Object.entries(D.notices).filter(([,n])=>!n.deletedAt).sort((a,b)=>(b[1].pin?1:0)-(a[1].pin?1:0)||String(b[1].ts).localeCompare(String(a[1].ts)));
   $('#notices').innerHTML=list.length?list.map(([id,n])=>{const a=D.people[n.author];return `<article class="card notice ${n.pin?'pin':''}">
-    <div class="meta">${n.pin?'<span class="tag pink">In evidenza</span> ':''}<span class="tag">${esc(CATS[n.cat]||'Avviso')}</span> · ${esc(fmtTime(n.ts))} · ${esc(pname(a))}</div>
+    <div class="meta">${n.pin?'<span class="tag pink">In evidenza</span> ':''}<span class="tag">${esc(CATS[n.cat]||'Avviso')}</span> · ${esc(fmtTime(n.ts))} · ${esc(pname(a))}${n.editedAt?' · modificato il '+esc(fmtTime(n.editedAt)):''}</div>
     <h2 style="margin:6px 0">${esc(n.title)}</h2><div style="white-space:pre-wrap">${esc(n.body)}</div>${attHtml(n.att)}${ackHtml(id,n)}
-    ${isStaff()?`<div class="actions"><button class="ghost sm" data-pin="${esc(id)}">${n.pin?'Togli evidenza':'Metti in evidenza'}</button><button class="ghost sm" data-delnotice="${esc(id)}">Elimina</button></div>`:''}</article>`}).join(''):'<div class="empty">Nessun avviso pubblicato.</div>';
+    ${isStaff()?`<div class="actions"><button class="ghost sm" data-editnotice="${esc(id)}">Modifica</button><button class="ghost sm" data-pin="${esc(id)}">${n.pin?'Togli evidenza':'Metti in evidenza'}</button><button class="ghost sm" data-delnotice="${esc(id)}">Elimina</button></div>`:''}</article>`}).join(''):'<div class="empty">Nessun avviso pubblicato.</div>';
 }
-function noticeForm(){
-  openModal(`<h2>Nuovo avviso</h2><form id="nf">
-  <div class="field"><label for="nTitle">Titolo</label><input id="nTitle" required maxlength="120"></div>
-  <div class="field"><label for="nCat">Categoria</label><select id="nCat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
-  <div class="field"><label for="nBody">Testo</label><textarea id="nBody" rows="5" required></textarea></div>
-  <div class="field"><label for="nFile">Allegati (PDF, foto, verbali)</label><input type="file" id="nFile" multiple></div>
-  <label class="check"><input type="checkbox" id="nPin"> Metti in evidenza</label>
-  <label class="check" style="margin-top:8px"><input type="checkbox" id="nAck"> Chiedi conferma di lettura a tutti i condomini</label>
+function noticeForm(id){
+  const n=id?D.notices[id]:null;if(id&&!n)return;const old=n?.att||[];
+  openModal(`<h2>${n?'Modifica avviso':'Nuovo avviso'}</h2>${n?'<p class="small mut">Le conferme di lettura già date restano valide e non parte una nuova notifica.</p>':''}<form id="nf">
+  <div class="field"><label for="nTitle">Titolo</label><input id="nTitle" required maxlength="120" value="${esc(n?.title||'')}"></div>
+  <div class="field"><label for="nCat">Categoria</label><select id="nCat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${n?.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <div class="field"><label for="nBody">Testo</label><textarea id="nBody" rows="5" required>${esc(n?.body||'')}</textarea></div>
+  ${old.map((x,i)=>`<label class="check" style="margin-bottom:6px"><input type="checkbox" data-keepatt="${i}" checked> Mantieni 📎 ${esc(x.name)}</label>`).join('')}
+  <div class="field"><label for="nFile">${n?'Aggiungi allegati':'Allegati (PDF, foto, verbali)'}</label><input type="file" id="nFile" multiple></div>
+  <label class="check"><input type="checkbox" id="nPin" ${n?.pin?'checked':''}> Metti in evidenza</label>
+  <label class="check" style="margin-top:8px"><input type="checkbox" id="nAck" ${n?.ack?'checked':''}> Chiedi conferma di lettura a tutti i condomini</label>
   <div id="nErr"></div>
-  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Pubblica</button></div></form>`);
-  $('#nf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter||e.target.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Pubblicazione…';
-    try{const att=[];for(const f of $('#nFile').files)att.push(await storeFile(f));
-      await put('notices','n-'+uid(),{title:$('#nTitle').value.trim(),body:$('#nBody').value.trim(),cat:$('#nCat').value,pin:$('#nPin').checked,ack:$('#nAck').checked,author:meId,ts:new Date().toISOString(),att});closeModal()}
-    catch(err){$('#nErr').innerHTML=`<div class="alert err">${esc(err.message||'Errore nel salvataggio')}</div>`;btn.disabled=false;btn.textContent='Pubblica'}});
+  <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">${n?'Salva':'Pubblica'}</button></div></form>`);
+  $('#nf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter||e.target.querySelector('[type=submit]');btn.disabled=true;btn.textContent=n?'Salvataggio…':'Pubblicazione…';
+    try{const att=old.filter((x,i)=>$(`[data-keepatt="${i}"]`).checked);for(const f of $('#nFile').files)att.push(await storeFile(f));
+      const v={title:$('#nTitle').value.trim(),body:$('#nBody').value.trim(),cat:$('#nCat').value,pin:$('#nPin').checked,ack:$('#nAck').checked,att};
+      if(n){if(!D.notices[id]||D.notices[id].deletedAt)throw new Error('Nel frattempo questo avviso è stato eliminato.');await put('notices',id,{...D.notices[id],...v,editedAt:new Date().toISOString(),editedBy:meId})}
+      else await put('notices','n-'+uid(),{...v,author:meId,ts:new Date().toISOString()});closeModal()}
+    catch(err){$('#nErr').innerHTML=`<div class="alert err">${esc(err.message||'Errore nel salvataggio')}</div>`;btn.disabled=false;btn.textContent=n?'Salva':'Pubblica'}});
 }
+document.addEventListener('click',e=>{const t=e.target.closest('[data-editnotice]');if(t&&isStaff())noticeForm(t.dataset.editnotice)});
 
 /* ================= chat ================= */
 let chan='generale';
@@ -697,7 +702,7 @@ function drawReadings(){
     mine=`<p class="mut">${esc(unitLabel(u))} · periodo <b>${esc(perLabel(P))}</b></p>${windowText()?`<div class="alert ${ws==='open'?'ok':'warn'}">${esc(windowText())}</div>`:''}
     <div class="meters">${meter('cold','fredda')}${meter('hot','calda')}</div>
     ${r&&r.flags&&r.flags.length?`<div class="alert warn">Segnalazioni: ${r.flags.map(esc).join(' ')}</div>`:''}
-    ${r?`<div class="alert ok">Lettura inviata il ${esc(fmtTime(r.ts))} da ${esc(pname(D.people[r.by]))}.</div>`:''}
+    ${r?`<div class="alert ok">Lettura ${r.inserita?'inserita':'inviata'} il ${esc(fmtTime(r.ts))} da ${esc(pname(D.people[r.by]))}.${r.inserita&&r.note?' Nota: '+esc(r.note):''}</div>`:''}
     ${r&&r.rettifica?rettHtml(r):''}
     ${r&&r.rettifica?(isAdmin()?`<div class="bar" style="margin-top:12px"><button class="pri" data-rett="${esc('r-'+safeId(k)+'-'+P)}">Rettifica lettura</button></div>`:''):`<div class="bar" style="margin-top:12px"><button class="pri" id="doReading" ${ws!=='open'&&!isAdmin()?'disabled':''}>${r?'Correggi lettura':'Invia autolettura'}</button>${r&&(ws==='open'||isAdmin())?'<button class="ghost" id="delReading">Elimina lettura</button>':''}${ws!=='open'&&!isAdmin()?'<span class="small mut">Fuori dal periodo di raccolta non si possono inviare letture.</span>':''}</div>`}
     ${readsOf(k).length?'<h2>Storico consumi della tua unità</h2>'+historyHtml(k):''}`;
@@ -722,7 +727,7 @@ function drawReadings(){
     <td class="cold-t">${r&&!isAdmin()?'🔒':r?fmtN(c)+(pc!=null&&c!=null?'<br><span class="small">+'+fmtN(c-pc)+' m³</span>':''):'–'}</td>
     <td class="hot-t">${r&&!isAdmin()?'🔒':r?fmtN(h)+(ph!=null&&h!=null?'<br><span class="small">+'+fmtN(h-ph)+' m³</span>':''):'–'}</td>
     <td>${r&&isAdmin()?['cold','hot'].map(t=>safeUrl(r[t+'Photo'])?`<img class="thumb" src="${esc(safeUrl(r[t+'Photo']))}" data-lb="${esc(safeUrl(r[t+'Photo']))}" alt="Foto ${t==='cold'?'fredda':'calda'}">`:'').join(' '):''}</td>
-    <td>${!r?'<span class="tag">Mancante</span>':(r.flags&&r.flags.length?`<span class="tag warn" title="${esc(r.flags.join(' '))}">Da verificare</span><br><span class="small">${esc(r.flags.join(' '))}</span>`:'<span class="tag ok">Inviata</span>')}${r&&r.rettifica?` <span class="tag" title="${esc(r.rettifica.motivo||'')}">Rettificata</span>`:''}${r&&isAdmin()?`<br><button class="ghost sm" style="margin-top:6px" data-rett="${esc('r-'+safeId(x.key)+'-'+P)}">Rettifica</button>`:''}</td></tr>`}).join('')}
+    <td>${!r?'<span class="tag">Mancante</span>'+(isAdmin()?`<br><button class="ghost sm" style="margin-top:6px" data-insread="${esc(x.key)}">Inserisci</button>`:''):(r.flags&&r.flags.length?`<span class="tag warn" title="${esc(r.flags.join(' '))}">Da verificare</span><br><span class="small">${esc(r.flags.join(' '))}</span>`:'<span class="tag ok">Inviata</span>')}${r&&r.rettifica?` <span class="tag" title="${esc(r.rettifica.motivo||'')}">Rettificata</span>`:''}${r&&isAdmin()?`<br><button class="ghost sm" style="margin-top:6px" data-rett="${esc('r-'+safeId(x.key)+'-'+P)}">Rettifica</button>`:''}</td></tr>`}).join('')}
   </tbody></table></div>`;
 }
 function readingForm(){
@@ -840,6 +845,38 @@ function rettificaForm(id){
     if(warn)openModal(`<h2>Rettifica salvata</h2>${warn}<div class="actions"><button class="pri" data-close>Ok</button></div>`);else closeModal();
   });
 }
+/* lettura mancante inserita dall'amministratore, per chi non usa l'app: foto facoltative, nota obbligatoria */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-insread]');if(t){e.preventDefault();insertReadingForm(t.dataset.insread)}});
+function insertReadingForm(k){
+  if(!isAdmin())return;const x=units().find(u=>u.key===k);if(!x)return;const P=settings().period;const id='r-'+safeId(k)+'-'+P;if(D.readings[id])return;
+  const {prev}=prevOf(k,P);const dest=x.people.filter(([pid])=>pid!==meId);const photos={cold:'',hot:''};
+  const lastMat=t=>readsOf(k).filter(r=>r[t+'Mat']).pop()?.[t+'Mat']||'';
+  openModal(`<h2>Inserisci lettura · unità ${esc(k)}</h2><p class="small mut">${esc(perLabel(P))} · ${esc(x.people.map(([,p])=>pname(p)).join(', '))}. Per chi non può inviarla dall'app.</p>
+  <form id="irf">${[['cold','fredda'],['hot','calda']].map(([t,lab])=>`<div class="meter ${t}" style="margin-bottom:12px"><h3 class="${t}-t">Acqua ${lab}</h3>
+    <div class="row"><div class="field"><label for="ir_${t}">Lettura attuale (m³)</label><input id="ir_${t}" inputmode="decimal" required placeholder="${prev?'precedente '+esc(fmtN(num(prev[t]))):'es. 123,456'}"></div>
+    <div class="field"><label for="im_${t}">Matricola contatore</label><input id="im_${t}" value="${esc(lastMat(t))}"></div></div>
+    <div class="field"><label for="ip_${t}">Foto (facoltativa)</label><input type="file" accept="image/*" id="ip_${t}"></div></div>`).join('')}
+  <div id="irChecks"></div>
+  <div class="field"><label for="irNote">Come hai avuto la lettura (la vede anche il condomino)</label><input id="irNote" required maxlength="300" placeholder="es. comunicata per telefono, letta di persona"></div>
+  ${dest.length?`<label class="check" style="margin:8px 0"><input type="checkbox" id="irMsg" checked><span>Avvisa con un messaggio privato: ${esc(dest.map(([,p])=>pname(p)).join(', '))}</span></label>`:''}
+  <div id="irE"></div><div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit" id="irSave">Salva lettura</button></div></form>`);
+  const val=()=>({cold:num($('#ir_cold').value),hot:num($('#ir_hot').value),coldMat:$('#im_cold').value.trim(),hotMat:$('#im_hot').value.trim()});
+  const err=t=>{$('#irE').innerHTML=`<div class="alert err">${esc(t)}</div>`};
+  const live=()=>{$('#irChecks').innerHTML=flagsFor(k,P,val()).map(m=>`<div class="alert warn">${esc(m)}</div>`).join('')};
+  for(const i of ['ir_cold','ir_hot','im_cold','im_hot'])$('#'+i).addEventListener('input',live);
+  $('#irf').addEventListener('submit',async e=>{e.preventDefault();$('#irE').innerHTML='';
+    for(const [t,lab] of [['cold','fredda'],['hot','calda']])if(!/^\d+([.,]\d{1,3})?$/.test($('#ir_'+t).value.trim())){$('#ir_'+t).focus();return err(`Acqua ${lab}: scrivi solo le cifre, con la virgola per i decimali (es. 1234,567).`)}
+    const note=$('#irNote').value.trim();if(!note)return err('Scrivi come hai avuto la lettura.');
+    const v=val(),tell=!!$('#irMsg')?.checked,files={cold:$('#ip_cold').files[0],hot:$('#ip_hot').files[0]};const b=$('#irSave');b.disabled=true;b.textContent='Salvataggio…';
+    try{
+      for(const t of ['cold','hot'])if(files[t]&&!photos[t])photos[t]=(await storeFile(files[t],'r/'+safeId(k))).url;
+      if(D.readings[id]||(mode==='db'&&(await db.doc('readings/'+id).get()).exists))throw new Error('Nel frattempo il condomino ha inviato la lettura: chiudi e controllala nella tabella.');
+      await put('readings',id,{history:[],unit:k,period:P,...v,coldPhoto:photos.cold,hotPhoto:photos.hot,by:meId,ts:new Date().toISOString(),note,inserita:true,flags:flagsFor(k,P,v)})}
+    catch(x){b.disabled=false;b.textContent='Salva lettura';return err(x.message||'Salvataggio non riuscito')}
+    try{if(tell)for(const [pid] of dest)await put('messages','m-'+Date.now()+'-'+uid(),{ch:dmId(meId,pid),from:meId,text:`Ho inserito la lettura dell'acqua di ${perLabel(P)} dell'unità ${k}.\nFredda: ${fmtN(v.cold)} m³\nCalda: ${fmtN(v.hot)} m³\nNota: ${note}`,att:[],ts:new Date().toISOString()});closeModal()}
+    catch(x){openModal('<h2>Lettura salvata</h2><div class="alert warn">Il messaggio non è arrivato a tutti: puoi scrivere dalla Chat.</div><div class="actions"><button class="pri" data-close>Ok</button></div>')}
+  });
+}
 async function remindMissing(){
   const P=settings().period;const miss=readUnits().filter(x=>!D.readings['r-'+safeId(x.key)+'-'+P]);
   if(!miss.length)return openModal('<h2>Tutte le letture sono arrivate</h2><div class="actions"><button class="pri" data-close>Ok</button></div>');
@@ -853,11 +890,12 @@ function periodForm(){
   openModal(`<h2>Periodo di raccolta letture</h2><form id="sf"><div class="field"><label for="sName">Nome del condominio</label><input id="sName" value="${esc(s.name||'')}"></div>
   <div class="field"><label for="sPer">Mese di riferimento delle letture</label><input type="month" id="sPer" value="${esc(s.period)}" required></div>
   <div class="row"><div class="field"><label for="sSt">Dal giorno</label><input type="date" id="sSt" value="${esc(s.start||'')}"></div><div class="field"><label for="sEn">Al giorno (compreso)</label><input type="date" id="sEn" value="${esc(s.end||'')}"></div></div>
+  <label class="check" style="margin:4px 0 12px"><input type="checkbox" id="sAn" ${s.autoNotice===false?'':'checked'}><span>Il giorno di apertura pubblica da sola un avviso in bacheca, con notifica</span></label>
   <div class="field"><label for="sEm">Email di raccolta del file letture</label><input type="email" id="sEm" value="${esc(s.email||DEFAULT_EMAIL)}"></div>
   <div id="sErr"></div>
   <div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
   $('#sf').addEventListener('submit',async e=>{e.preventDefault();const st=$('#sSt').value,en=$('#sEn').value;if(st&&en&&en<st){$('#sErr').innerHTML='<div class="alert err">La data di chiusura è precedente a quella di apertura.</div>';return}
-    const n={...s,name:$('#sName').value.trim()||'Casiraghi 600',period:$('#sPer').value,start:st,end:en,email:$('#sEm').value.trim()||DEFAULT_EMAIL};delete n.deadline;await put('settings','app',n);alog('Periodo letture',perLabel(n.period)+': dal '+(dayLabel(st)||'-')+' al '+(dayLabel(en)||'-'));closeModal()});
+    const n={...s,name:$('#sName').value.trim()||'Casiraghi 600',period:$('#sPer').value,start:st,end:en,autoNotice:$('#sAn').checked,email:$('#sEm').value.trim()||DEFAULT_EMAIL};delete n.deadline;await put('settings','app',n);alog('Periodo letture',perLabel(n.period)+': dal '+(dayLabel(st)||'-')+' al '+(dayLabel(en)||'-'));closeModal()});
 }
 
 function metersForm(){
@@ -879,7 +917,7 @@ function buildEvents(){
     const rt=r.rettifica;add(rt?rt.ts:r.ts,'letture',rt?rt.by:r.by,`${rt?'Rettifica':'Autolettura'} ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))} m³${r.coldMat?' (matr. '+r.coldMat+')':''}, calda ${fmtN(num(r.hot))} m³${r.hotMat?' (matr. '+r.hotMat+')':''}${(r.flags||[]).length?' · ANOMALIE: '+r.flags.join(' '):''}${rt?' · motivo: '+rt.motivo:''}${r.note?' · nota: '+r.note:''}`,{col:'readings',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});
   }
   for(const [id,r] of Object.entries(D.rtrash)){add(r.ts,'letture',r.by,`Autolettura ${perLabel(r.period)} unità ${r.unit}: fredda ${fmtN(num(r.cold))}, calda ${fmtN(num(r.hot))} (poi eliminata)`,{col:'rtrash',id},{photos:[r.coldPhoto,r.hotPhoto].filter(Boolean)});add(r.deletedAt,'letture',r.deletedBy,`Lettura eliminata: ${perLabel(r.period)} unità ${r.unit}`,{col:'rtrash',id})}
-  for(const [id,n] of Object.entries(D.notices)){add(n.ts,'avvisi',n.author,`Avviso pubblicato: ${n.title}${n.ack?' (con conferma di lettura)':''}${n.deletedAt?' · poi eliminato':''}`,{col:'notices',id});if(n.deletedAt)add(n.deletedAt,'avvisi',n.deletedBy,`Avviso eliminato: ${n.title}`,{col:'notices',id})}
+  for(const [id,n] of Object.entries(D.notices)){add(n.ts,'avvisi',n.author,`Avviso pubblicato: ${n.title}${n.ack?' (con conferma di lettura)':''}${n.deletedAt?' · poi eliminato':''}`,{col:'notices',id});if(n.editedAt)add(n.editedAt,'avvisi',n.editedBy,`Avviso modificato: ${n.title}`,{col:'notices',id});if(n.deletedAt)add(n.deletedAt,'avvisi',n.deletedBy,`Avviso eliminato: ${n.title}`,{col:'notices',id})}
   for(const [id,a] of Object.entries(D.acks))add(a.ts,'conferme',a.person,`Confermata la lettura di: ${D.notices[a.notice]?.title||'avviso'}`,{col:'acks',id});
   for(const [id,m] of Object.entries(D.messages)){
     if(m.ch==='generale')add(m.ts,'messaggi',m.from,`Chat generale: ${m.text||''}${(m.att||[]).length?' ['+m.att.length+' allegati]':''}`,{col:'messages',id});
@@ -956,9 +994,41 @@ async function filesForm(){
   const used=u=>scrubUrl(u).length>0;
   const sz=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.round((b||0)/1024)+' KB';
   openModal(`<h2>File caricati (${list.length})</h2><p class="small mut">Foto dei contatori, allegati, documenti. Rimuovendo un file lo togli anche da avvisi, messaggi, letture o segnalazioni che lo contengono.</p>
+  ${list.length&&assets.download?`<div class="card"><b>Copia di foto e documenti</b><p class="small">Scarica tutti i file in uno o più archivi ZIP, ordinati per cartella. Meglio da computer. Sono esclusi gli allegati dei messaggi privati tra altri condomini.${settings().filesCopyAt?' Ultima copia: '+esc(fmtTime(settings().filesCopyAt))+'.':' Nessuna copia ancora scaricata.'}</p><div class="bar"><button class="sea sm" id="zipGo">Scarica copia (${sz(list.reduce((n,a)=>n+(a.sizeBytes||0),0))})</button></div><div id="zipS" class="small"></div></div>`:''}
   <div class="list">${list.map(a=>{const u=a.url||('/_blob/'+a.id);const img=/^image\//.test(a.contentType||'');return `<div class="card" style="display:flex;gap:10px;align-items:center;padding:8px 12px">${img?`<img class="thumb" src="${esc(safeUrl(u))}" data-lb="${esc(safeUrl(u))}" alt="">`:'<span style="font-size:28px">📄</span>'}<div style="flex:1" class="small">${esc(a.contentType||'')} · ${esc(sz(a.sizeBytes))}<br><span class="mut">${used(u)?'in uso':'non collegato'}</span></div><button class="ghost sm" data-filedel="${esc(a.id)}" data-fileurl="${esc(u)}">Rimuovi</button></div>`}).join('')||'<div class="empty">Nessun file.</div>'}</div>
   <div class="actions"><button class="pri" data-close>Chiudi</button></div>`);
+  $('#zipGo')?.addEventListener('click',e=>{e.target.disabled=true;copyFiles(list,t=>{if($('#zipS'))$('#zipS').textContent=t}).catch(x=>{if($('#zipS'))$('#zipS').innerHTML=`<div class="alert err">${esc(x.message||'Copia non riuscita')}</div>`}).finally(()=>{e.target.disabled=false})});
 }
+/* copia dei file: ZIP senza compressione (foto e PDF sono già compressi), al massimo circa 150 MB per archivio */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+async function zipBlob(files){
+  const out=[],dir=[];let off=0,dl=0;const d=new Date();const dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){const name=new TextEncoder().encode(f.name);const data=new Uint8Array(await f.blob.arrayBuffer());const crc=crc32(data);
+    const common=v=>{v.setUint16(0,20,true);v.setUint16(2,0x0800,true);v.setUint16(4,0,true);v.setUint16(6,dt,true);v.setUint16(8,dd,true);v.setUint32(10,crc,true);v.setUint32(14,data.length,true);v.setUint32(18,data.length,true);v.setUint16(22,name.length,true)};
+    const h=new Uint8Array(30);const hv=new DataView(h.buffer);hv.setUint32(0,0x04034b50,true);common(new DataView(h.buffer,4));
+    const c=new Uint8Array(46);const cv=new DataView(c.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);common(new DataView(c.buffer,6));cv.setUint32(42,off,true);
+    out.push(h,name,f.blob);dir.push(c,name);off+=30+name.length+data.length;dl+=46+name.length}
+  const z=new Uint8Array(22);const zv=new DataView(z.buffer);zv.setUint32(0,0x06054b50,true);zv.setUint16(8,files.length,true);zv.setUint16(10,files.length,true);zv.setUint32(12,dl,true);zv.setUint32(16,off,true);
+  return new Blob([...out,...dir,z],{type:'application/zip'})}
+/* nome leggibile di ogni file, in base a dove è usato */
+function fileNames(list){
+  const m={};const cl=s=>String(s||'').replace(/[\\\/:*?"<>|\x00-\x1f]+/g,'-').replace(/^\.+/,'').trim().slice(0,80)||'senza nome';
+  const addAtt=(c,f)=>{for(const x of Object.values(D[c]))for(const a of x.att||[])if(a.url)m[a.url]=f(x)+cl(a.name)};
+  addAtt('messages',x=>'messaggi/'+String(x.ts).slice(0,10)+' ');addAtt('tickets',x=>'guasti/'+String(x.ts).slice(0,10)+' '+cl(x.title)+'/');addAtt('notices',x=>'avvisi/'+String(x.ts).slice(0,10)+' '+cl(x.title)+'/');addAtt('docs',x=>'documenti/'+cl(x.date||x.year)+' '+cl(x.title)+'/');
+  for(const c of ['rtrash','readings'])for(const r of Object.values(D[c]))for(const [t,l] of [['cold','fredda'],['hot','calda']])if(r[t+'Photo'])m[r[t+'Photo']]='letture/'+cl(r.period)+'/'+cl(r.unit)+' '+l+(c==='rtrash'?' (eliminata)':'');
+  const seen={};return list.map(a=>{const ext=(/\.[a-z0-9]{2,5}$/i.exec(a.id)||[''])[0];let n=m[a.url]||'non collegati/'+cl(a.id.split('/').pop());
+    if(ext&&!/\.bin$/i.test(ext)&&!n.toLowerCase().endsWith(ext.toLowerCase()))n=n.replace(/\.(jpe?g|png|heic|heif|webp|gif)$/i,'')+ext;
+    const k=n.toLowerCase();seen[k]=(seen[k]||0)+1;return seen[k]>1?n.replace(/(\.[a-z0-9]{2,5})?$/i,' ('+seen[k]+')$1'):n})}
+async function copyFiles(list,say){
+  const names=fileNames(list);const MAX=150*1048576;let part=[],size=0,k=0,bad=0;
+  const flush=async()=>{if(!part.length)return;k++;say('Preparo l\'archivio '+k+'…');await downloads.save({filename:`copia-file-casiraghi600-${localDay()}-${k}.zip`,data:await zipBlob(part)});part=[];size=0};
+  for(let i=0;i<list.length;i++){say(`Scarico i file: ${i+1} di ${list.length}`);
+    let blob;try{blob=await assets.download(list[i].id)}catch(e){bad++;continue}
+    if(size+blob.size>MAX)await flush();part.push({name:names[i],blob});size+=blob.size}
+  await flush();
+  if(bad)throw new Error(bad+' file su '+list.length+' non sono stati scaricati: riprova.');
+  await put('settings','app',{...settings(),filesCopyAt:new Date().toISOString()});alog('Copia dei file',list.length+' file in '+k+' archivi');say(`Copia completata: ${list.length} file in ${k} ${k===1?'archivio':'archivi'}.`)}
 async function removeFile(id,u){
   openModal(`<h2>Rimuovere il file?</h2><p class="small mut">Il file viene cancellato definitivamente e tolto da tutti gli elementi che lo contengono.</p><div id="fE"></div><div class="actions"><button class="ghost" id="fBack">Indietro</button><button class="pri" id="fGo">Rimuovi</button></div>`);
   $('#fBack').addEventListener('click',filesForm);
@@ -1071,7 +1141,7 @@ function ackHtml(id,n){
   const mine=D.acks[ackId(id,meId)];
   let h='<div class="bar" style="margin-top:12px">';
   if(!isStaff()||me()?.interno||me()?.codice)h+=mine?`<span class="tag ok">Hai confermato la lettura il ${esc(fmtTime(mine.ts))}</span>`:`<button class="pri sm" data-ack="${esc(id)}">Confermo di aver letto</button>`;
-  if(isStaff()){const tot=Object.values(D.people).filter(p=>p.ruolo!=='amministratore').length;const n2=Object.values(D.acks).filter(a=>a.notice===id).length;h+=`<button class="ghost sm" data-acklist="${esc(id)}">Letto da ${n2} su ${tot}</button>`}
+  if(isStaff()){const tot=Object.values(D.people).filter(p=>p.ruolo!=='amministratore').length;const n2=Object.values(D.acks).filter(a=>a.notice===id&&D.people[a.person]&&D.people[a.person].ruolo!=='amministratore').length;h+=`<button class="ghost sm" data-acklist="${esc(id)}">Letto da ${n2} su ${tot}</button>`}
   return h+'</div>';
 }
 function ackList(id){
@@ -1418,7 +1488,8 @@ function personForm(id){
   <div class="row">${F('cell','Cellulare',c.cell,'inputmode="tel"')}${F('tel','Telefono fisso',c.tel,'inputmode="tel"')}</div>
   <div class="row">${F('email','Email',c.email,'type="email"')}${F('pec','PEC',c.pec,'type="email"')}</div>
   <div class="row">${F('mill','Millesimi',c.mill,'inputmode="decimal"')}${F('cf','Codice fiscale / P.IVA',c.cf)}</div>
-  <div id="pfE"></div><div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  <div id="pfE"></div>${id&&p.ruolo!=='amministratore'?'<div class="bar"><button type="button" class="ghost sm" id="pfDel">Elimina condomino</button></div>':''}<div class="actions"><button type="button" class="ghost" data-close>Annulla</button><button class="pri" type="submit">Salva</button></div></form>`);
+  $('#pfDel')?.addEventListener('click',()=>deletePerson(id));
   $('#pff').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
     const v=k=>$('#pf_'+k).value.trim();
     const rec={...p,cognome:v('cognome'),nome:v('nome'),codice:v('codice'),piano:v('piano'),titolo:v('titolo'),dest:v('dest')};if(!rec.ruolo)rec.ruolo='condomino';
@@ -1429,6 +1500,26 @@ function personForm(id){
     if(!id&&D.people[pid]){$('#pfE').innerHTML='<div class="alert err">Esiste già una persona con questo nome nella stessa unità.</div>';b.disabled=false;return}
     try{await put('people',pid,pub);await put('pdata',pid,priv);alog(id?'Anagrafica modificata':'Nuovo condomino',pname(pub)+' ('+pub.codice+')');closeModal()}
     catch(err){$('#pfE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')}</div>`;b.disabled=false}});
+}
+/* eliminazione di un condomino (per esempio dopo una vendita): prima il codice e i telefoni, per ultima la scheda,
+   così se qualcosa si interrompe la persona resta in elenco e si può riprovare */
+function deletePerson(id){
+  const p=D.people[id];if(!isAdmin()||!p||p.ruolo==='amministratore')return;
+  const k=unitKey(p);const alone=!Object.entries(D.people).some(([x,q])=>x!==id&&q.ruolo!=='amministratore'&&unitKey(q)===k);
+  const isFuture=b=>b.by===id&&b.date>=localDay();
+  openModal(`<h2>Eliminare ${esc(pname(p))}?</h2><p>Vengono cancellati la scheda, i recapiti, il codice personale e le prenotazioni future. I suoi telefoni vengono scollegati dall'app. L'operazione non si può annullare.</p>
+  <p class="small mut">Restano le letture dell'unità, i messaggi, le segnalazioni e i voti già dati, che compariranno come "Utente rimosso".</p>
+  ${alone?`<div class="alert warn">È l'unico intestatario dell'unità ${esc(k)}: finché non aggiungi il nuovo, l'unità non compare nelle letture. Lo storico dei consumi resta salvato.</div>`:''}
+  <div id="dpE"></div><div class="actions"><button class="ghost" data-close>Annulla</button><button class="pri" id="dpGo">Elimina</button></div>`);
+  $('#dpGo').addEventListener('click',async e=>{e.target.disabled=true;
+    try{
+      if(D.pdata[id])await del('pdata',id);
+      if(mode==='db')await window.BACKEND.rpc('revoke_person',{person:id});
+      if(D.share[id])await del('share',id);
+      for(const [b,x] of Object.entries(D.bookings))if(isFuture(x))await del('bookings',b);
+      await del('people',id);
+      alog('Condomino eliminato',pname(p)+' ('+k+')');closeModal()}
+    catch(err){if($('#dpE'))$('#dpE').innerHTML=`<div class="alert err">${esc(err.message||'Errore')} Riprova.</div>`;e.target.disabled=false}});
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-editperson]');if(t)personForm(t.dataset.editperson)});
 /* stato degli inviti: invitato, entrato nell'app, mai entrato */
@@ -1644,7 +1735,7 @@ document.addEventListener('click',e=>{
   else if(id==='exportR')exportReadings();
 });
 $('#meBtn').addEventListener('click',()=>{if(mode==='login')return loginScreen();if(mode==='local'&&Object.keys(D.people).length)return pickProfile();if(me())profileForm()});
-$('#newNotice').addEventListener('click',noticeForm);
+$('#newNotice').addEventListener('click',()=>noticeForm());
 $('#newTicket').addEventListener('click',()=>me()?ticketForm():loginScreen());
 $('#newDoc').addEventListener('click',docForm);
 $('#newSpace').addEventListener('click',spaceForm);

@@ -176,6 +176,7 @@
       const usage=out.reduce((n,a)=>n+(a.sizeBytes||0),0);
       return {assets:out,usage:{bytes:usage}};
     },
+    async download(id){const {data,error}=await sb.storage.from(BUCKET).download(id);if(error)throw new Error(msgOf(error));return data},
     async delete(id){const {error}=await sb.storage.from(BUCKET).remove([id]);if(error)throw new Error(msgOf(error))}
   };
 

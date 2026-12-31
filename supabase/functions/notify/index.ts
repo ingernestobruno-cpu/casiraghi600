@@ -58,6 +58,14 @@ Deno.serve(async (req) => {
     body = cut(String(data.title || ""), 140);
     url = "./#bacheca";
     tag = "notice";
+  } else if (col === "tickets") {
+    // nuovo guasto: solo a chi gestisce l'app e ai consiglieri
+    exclude = data.by || "";
+    recipients = Object.keys(people).filter((id) => ["amministratore", "consigliere"].includes(people[id]?.ruolo));
+    title = "Nuova segnalazione guasto";
+    body = cut([data.title, data.place].filter(Boolean).join(" · "), 140);
+    url = "./#guasti";
+    tag = "guasti";
   } else {
     return new Response("ok");
   }

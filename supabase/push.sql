@@ -47,7 +47,7 @@ create or replace function private.notify_new() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare u text; s text;
 begin
-  if new.col not in ('messages','docs','notices') then return new; end if;
+  if new.col not in ('messages','docs','notices','tickets') then return new; end if;
   select value into u from public.app_config where key = 'notify_url';
   select value into s from public.app_config where key = 'notify_secret';
   if u is null or s is null then return new; end if;
