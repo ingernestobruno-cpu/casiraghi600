@@ -58,7 +58,7 @@ async function signed(u: string) {
 }
 
 async function readingsCsv(D: any, P: string) {
-  const rows: any[][] = [["Periodo","Piano","Codice unità","Condomini","Fredda precedente","Fredda attuale","Consumo fredda m3","Calda precedente","Calda attuale","Consumo calda m3","Matricola fredda","Matricola calda","Data invio","Inviata da","Anomalie","Nota","Foto fredda (link valido 30 giorni)","Foto calda (link valido 30 giorni)"]];
+  const rows: any[][] = [["Periodo","Piano","Codice unità","Condomini","Fredda precedente","Fredda attuale","Consumo fredda m3","Calda precedente","Calda attuale","Consumo calda m3","Matricola fredda","Matricola calda","Data invio","Inviata da","Anomalie","Nota","Foto fredda (link valido 30 giorni)","Foto calda (link valido 30 giorni)","Rettificata il","Motivo rettifica","Fredda inviata dal condomino","Calda inviata dal condomino"]];
   const reads = Object.values<any>(D.readings || {});
   let sent = 0;
   const us = readUnits(D);
@@ -72,7 +72,8 @@ async function readingsCsv(D: any, P: string) {
       r ? r.coldMat || "" : "", r ? r.hotMat || "" : "",
       r ? new Date(r.ts).toLocaleString("it-IT", { timeZone: "Europe/Rome" }) : "NON INVIATA",
       r ? pname(D.people?.[r.by]) : "", r ? (r.flags || []).join(" | ") : "", r ? r.note || "" : "",
-      r ? await signed(r.coldPhoto) : "", r ? await signed(r.hotPhoto) : ""]);
+      r ? await signed(r.coldPhoto) : "", r ? await signed(r.hotPhoto) : "",
+      ...(r?.rettifica ? [new Date(r.rettifica.ts).toLocaleString("it-IT", { timeZone: "Europe/Rome" }), r.rettifica.motivo || "", n2(num(r.rettifica.da?.cold)), n2(num(r.rettifica.da?.hot))] : ["", "", "", ""])]);
   }
   return { text: csv(rows), sent, total: us.length };
 }
@@ -133,17 +134,24 @@ async function doReminders(D: any, S: any, today: string) {
   return `promemoria a ${n} condomini`;
 }
 
+// dal backup restano fuori i messaggi privati (sono solo per mittente e destinatario) e i codici personali di accesso
+function backupData(D: any) {
+  const messages = Object.fromEntries(Object.entries<any>(D.messages || {}).filter(([, m]) => m.ch === "generale"));
+  const pdata = Object.fromEntries(Object.entries<any>(D.pdata || {}).map(([id, p]) => { const { code: _code, ...rest } = p; return [id, rest]; }));
+  return { ...D, messages, pdata };
+}
+
 async function doBackup(C: any, D: any, S: any) {
   const stamp = romeDay();
-  const json = JSON.stringify({ creato: new Date().toISOString(), condominio: S.name || "Casiraghi 600", dati: D }, null, 1);
-  const rows: any[][] = [["Codice","Piano","Cognome","Nome","Titolo","Ruolo","Cellulare","Telefono","Email","PEC","Millesimi","Codice personale"]];
+  const json = JSON.stringify({ creato: new Date().toISOString(), condominio: S.name || "Casiraghi 600", dati: backupData(D) }, null, 1);
+  const rows: any[][] = [["Codice","Piano","Cognome","Nome","Titolo","Ruolo","Cellulare","Telefono","Email","PEC","Millesimi"]];
   for (const [id, p] of Object.entries<any>(D.people || {})) {
     const c = (D.pdata || {})[id] || {};
-    rows.push([p.codice, p.piano, p.cognome, p.nome, c.titoloCompleto || p.titolo, p.ruolo, c.cell, c.tel, c.email, c.pec, c.mill, c.code]);
+    rows.push([p.codice, p.piano, p.cognome, p.nome, c.titoloCompleto || p.titolo, p.ruolo, c.cell, c.tel, c.email, c.pec, c.mill]);
   }
   const to = S.adminEmail || DEFAULT_EMAIL;
   await sendMail(C, to, `Backup app ${S.name || "Casiraghi 600"} - ${dayLabel(stamp)}`,
-    `In allegato il backup completo dell'archivio dell'app (dati in formato JSON) e l'anagrafica in CSV.\nLe foto e gli allegati restano nello spazio file di Supabase.\nConserva questa email in un posto sicuro: contiene dati personali dei condomini.`,
+    `In allegato il backup completo dell'archivio dell'app (dati in formato JSON) e l'anagrafica in CSV.\nNon comprende i messaggi privati tra condomini e i codici personali di accesso.\nLe foto e gli allegati restano nello spazio file di Supabase.\nConserva questa email in un posto sicuro: contiene dati personali dei condomini.`,
     [{ filename: `backup-casiraghi600-${stamp}.json`, content: b64(json) }, { filename: `anagrafica-${stamp}.csv`, content: b64(csv(rows)) }]);
   await put("settings", "app", { ...S, lastBackup: new Date().toISOString() });
   S.lastBackup = new Date().toISOString();

@@ -141,7 +141,7 @@ begin
   if r = 'amministratore' then return true; end if;
   case c
     when 'people','share' then return i = pid;
-    when 'notices','docs','polls' then return r = 'consigliere';
+    when 'notices','docs','polls','spaces','contacts' then return r = 'consigliere';
     when 'acks' then return d->>'person' = pid;
     when 'votes' then
       return d->>'person' = pid and i = (d->>'poll') || '~' || pid
@@ -170,6 +170,7 @@ begin
   if r = 'amministratore' then return not (c = 'people' and i = 'p-amministrazione'); end if;
   case c
     when 'notices','docs','tickets','bookings','polls' then return r = 'consigliere' or d->>'by' = pid;
+    when 'spaces' then return r = 'consigliere';
     when 'messages' then return d->>'from' = pid;
     when 'acks' then return d->>'person' = pid;
     when 'readings' then return d->>'unit' = private.my_unit() and not (d ? 'rettifica');

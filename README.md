@@ -27,6 +27,7 @@ guasti, documenti, prenotazione spazi, numeri utili, anagrafica, archivio e priv
 | `supabase/push.sql` | notifiche sul telefono (le chiavi segrete si inseriscono a parte, mai qui) |
 | `supabase/functions/notify/` | funzione Supabase che invia le notifiche (verifica JWT disattivata, protetta da `notify_secret`) |
 | `supabase/rettifica.sql` | aggiornamento 3.6.0 per un database già attivo: una lettura rettificata la modifica solo l'amministratore |
+| `supabase/consiglieri.sql` | aggiornamento 3.7.0 per un database già attivo: numeri utili e spazi comuni anche ai consiglieri |
 | `supabase/jobs.sql` | lavoro automatico di ogni mattina (pg_cron) |
 | `supabase/functions/jobs/` | funzione Supabase per email del file letture, promemoria e backup settimanale (email con Resend, chiave `resend_key` in `app_config`) |
 
@@ -43,6 +44,7 @@ Nel pannello DNS di studioingegneriabruno.it: record **CNAME** `casiraghi600` �
 Non caricare mai in questo archivio l'anagrafica reale o altri dati personali.
 
 ## Versioni
+- 3.7.0 — eliminazione di un condomino dall'anagrafica, numeri utili e spazi comuni gestibili dai consiglieri (`supabase/consiglieri.sql`), backup senza messaggi privati e codici personali, dati delle rettifiche nel file letture inviato via email (funzione `jobs` da ripubblicare).
 - 3.6.0 — rettifica delle letture da parte dell'amministratore, con motivo, valori originali conservati e avviso al condomino (regola del database in `supabase/rettifica.sql`).
 - 3.5.0 — guasti: pulsante "Invia all'amministratore" (email all'amministratore di condominio) e copia a lui nelle segnalazioni ai fornitori; email impostabile solo dall'amministratore dell'app.
 - 3.4.0 — sondaggi consultivi, storico consumi con grafico e avviso anomalie, stato inviti in Anagrafica, invio automatico del file letture a fine raccolta, promemoria solo a chi manca, backup settimanale via email.
