@@ -346,13 +346,28 @@ drop policy if exists files_read on storage.objects;
 drop policy if exists files_insert on storage.objects;
 drop policy if exists files_delete on storage.objects;
 
--- u/<persona>/...  allegati (visibili ai condomini)
--- r/<unità>/...    foto dei contatori (solo l'unità e l'amministratore)
+-- chi può aprire un file: r/ foto contatori (unità e amministratore); u/ allegati (chi li ha caricati e chi può
+-- leggere l'avviso, il documento, la segnalazione o il messaggio che li contiene). Gli allegati dei messaggi privati
+-- li aprono solo i due interlocutori; nemmeno l'amministratore.
+create index if not exists docs_att_idx on public.docs using gin ((data->'att') jsonb_path_ops);
+create or replace function private.can_read_file(n text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare pid text := private.my_pid(); f text := split_part(n, '/', 1); att jsonb;
+begin
+  if pid is null then return false; end if;
+  if f = 'r' then return private.is_admin() or split_part(n, '/', 2) = private.safe(private.my_unit()); end if;
+  if f = 'u' and split_part(n, '/', 2) = pid then return true; end if;
+  att := jsonb_build_array(jsonb_build_object('url', 'sb:' || n));
+  if exists (select 1 from public.docs d where d.data->'att' @> att
+             and d.col in ('notices','docs','tickets','messages') and private.can_read(d.col, d.id, d.data)
+             -- in messaggi e segnalazioni vale solo un file caricato dall'autore: citare il file di un altro non lo apre
+             and (d.col not in ('messages','tickets') or coalesce(d.data->>'from', d.data->>'by') = split_part(n, '/', 2))) then return true; end if;
+  return private.is_admin()
+     and not exists (select 1 from public.docs d where d.data->'att' @> att and d.col = 'messages');
+end $$;
+grant execute on function private.can_read_file(text) to authenticated;
 create policy files_read on storage.objects for select to authenticated using (
-  bucket_id = 'files' and private.my_pid() is not null and (
-    split_part(name, '/', 1) <> 'r'
-    or private.is_admin()
-    or split_part(name, '/', 2) = private.safe(private.my_unit())));
+  bucket_id = 'files' and private.can_read_file(name));
 create policy files_insert on storage.objects for insert to authenticated with check (
   bucket_id = 'files' and private.my_pid() is not null and (
     private.is_admin()
